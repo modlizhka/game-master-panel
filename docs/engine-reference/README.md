@@ -15,6 +15,11 @@ suggest outdated code.
 
 Each engine gets its own directory:
 
+> Этот проект использует каталог `web/` (TypeScript + React + Zustand + Vite +
+> Vitest + Playwright) как исключение из `/setup-engine` — ADR-0005. Каталоги
+> игровых движков (`godot/`, `unity/`, …) — справочная инфраструктура OCGS и к
+> стеку проекта не применяются.
+
 ```
 <engine>/
 ├── VERSION.md              # Pinned version, verification date, knowledge gap window

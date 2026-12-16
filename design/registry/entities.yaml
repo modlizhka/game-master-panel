@@ -34,11 +34,18 @@
 #   Deprecated entries:      Grep pattern="status: deprecated"
 #
 # FORMAT: YAML. Consistent indentation is critical for grep reliability.
-#   Sections: entities | items | formulas | constants
+#   Sections: entities | items | formulas | constants | tables
 #   Each entry: name, status, source, referenced_by[], attributes{}, added, revised
+#
+# TABLES POLICY (решение автора 2026-11-16, вариант A, ADR-0008):
+#   Секция tables содержит ПРОИЗВОДНЫЕ КОПИИ числовых таблиц канона
+#   (derived_from: RULES.md §N). Канон — единственный владелец истины;
+#   запрет копирования таблиц снят ТОЛЬКО для секции tables.
+#   CI-тест tests/unit/engine/registry_tables_sync.test.ts сверяет копии
+#   с каноном; правка канона без синхронизации tables валит тест.
 
 version: 1
-last_updated: ""
+last_updated: "2026-11-26"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -49,7 +56,86 @@ last_updated: ""
 # Attribute fields: any key stats that could appear in another GDD
 #   (health, damage, drops, faction, etc.)
 
-entities: []
+# 2026-11-16: разновидности врагов с иммунитетами/уязвимостями из RULES.md §8.3.
+# Типы урона — закрытый перечень §4 (физический, огонь, холод, святой; damage_types).
+# Шаги применения зафиксированы в порядке §4: иммунитет обнуляет экземпляр совпадающего
+# типа, уязвимость умножает итог экземпляра до фильтра Призрачного (между Крестиком и
+# фильтром). Записи фиксируют факт и тип, шаг расчёта принадлежит §4.
+# Числовые таблицы канона копируются ТОЛЬКО в секцию tables (политика выше);
+# в entities/items/formulas числа по-прежнему не дублируются.
+entities:
+  - name: burning_variant
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/run-floors-enemies.md
+    attributes:
+      immune_to: fire
+      vulnerable_to: cold
+      effect_source: "RULES.md §8.3"
+    notes: "Пылающий: иммунитет к огненному урону, уязвимость к холоду (×2).
+      Шаги фиксированы в порядке RULES.md §4: иммунитет обнуляет весь экземпляр
+      совпадающего типа, уязвимость умножает итог экземпляра до фильтра Призрачного.
+      Типы урона — закрытый перечень §4 (damage_types)."
+    added: 2026-11-16
+    revised: "2026-11-16"
+
+  - name: frozen_variant
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/run-floors-enemies.md
+    attributes:
+      immune_to: cold
+      vulnerable_to: fire
+      effect_source: "RULES.md §8.3"
+    notes: "Замороженный: иммунитет к холодному урону, уязвимость к огню (×2).
+      Шаги фиксированы в порядке RULES.md §4: иммунитет обнуляет весь экземпляр
+      совпадающего типа, уязвимость умножает итог экземпляра до фильтра Призрачного.
+      Типы урона — закрытый перечень §4 (damage_types)."
+    added: 2026-11-16
+    revised: "2026-11-16"
+
+  - name: ghost_variant
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/run-floors-enemies.md
+    attributes:
+      vulnerable_to: holy
+      damage_filter: ghost_threshold
+      effect_source: "RULES.md §8.3"
+    notes: "Призрачный: фильтр входящего урона (ghost_threshold) и уязвимость к
+      святому урону (×5). Уязвимость применяется до фильтра (RULES.md §4).
+      Святой урон — только от удвоения Крестика по нежити в свой ход (§4, §10);
+      ×5 достижим против Призрачной нежити (Гомункул, Драугр)."
+    added: 2026-11-16
+    revised: "2026-11-16"
+
+  # 2026-11-16: закрытый перечень типов урона из RULES.md §4 (принятое решение Q3,
+  # docs/proposals/DECISIONS.md). Каждый экземпляр урона имеет ровно один тип;
+  # смешанных источников нет. Таблица соответствия источников типам принадлежит §4.
+  - name: damage_types
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/damage-order.md
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/classes-enchantments.md
+      - design/gdd/consumables.md
+      - design/gdd/custom-dice.md
+    attributes:
+      types: [physical, fire, cold, holy]
+      effect_source: "RULES.md §4"
+    notes: "Закрытый перечень типов урона: физический, огонь, холод, святой (RULES.md §4).
+      Тип назначается только там, где канон называет стихию явно, плюс Поджигание (огонь)
+      и Оледенение (холод). Урон записи и закреплённого сгорания, Рыцарь, Электризация,
+      Обсидиановый, атака врага, Шипы, Дротик — физический; Ледяной — холод, Магмовый —
+      огонь; святой — урон по нежити, удвоенный Крестиком в свой ход. Магия крови —
+      лечение, тип не назначается; Стеклянный — множитель, тип наследуется. Соответствие
+      источников типам — таблица §4, реестр её не копирует."
+    added: 2026-11-16
+    revised: "2026-11-16"
 
 # Example (remove when first real entry is added):
 #
@@ -78,7 +164,172 @@ entities: []
 # Attribute fields: value_gold, weight, stackable, category, and any stat
 #   modifiers that another system (e.g., economy, crafting) might reference.
 
-items: []
+# 2026-11-16: записи фактов по решениям E1–E24 (docs/proposals/DECISIONS-E.md).
+# Числа и арифметика не копируются — владелец design/RULES.md. Артефакты уникальны
+# в забеге (E12/E15); кубики и расходники допускают дубликаты.
+items:
+  - name: armor
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/artifacts.md, design/gdd/rewards-events.md, design/gdd/run-floors-enemies.md]
+    category: artifact
+    unique_per_run: true
+    notes: "Латы: +20×этаж к текущему HP; утрата вычитает только бонус (E16). RULES.md §10."
+    added: 2026-11-16
+    revised: ""
+  - name: clock
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/artifacts.md, design/gdd/turn-machine.md]
+    category: artifact
+    unique_per_run: true
+    notes: "Часы: переброс ещё раз вместо сгорания при 0 зачётных, как REROLL, 1/бой (E8). RULES.md §3.5, §10."
+    added: 2026-11-16
+    revised: ""
+  - name: pencil
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/artifacts.md, design/gdd/turn-machine.md]
+    category: artifact
+    unique_per_run: true
+    notes: "Карандаш: +1 закрепление (итого 2); повторное обновляет текущий банк (E14). RULES.md §3.4, §10."
+    added: 2026-11-16
+    revised: ""
+  - name: fishing_rod
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/artifacts.md, design/gdd/custom-dice.md, design/gdd/run-floors-enemies.md]
+    category: artifact
+    unique_per_run: true
+    notes: "Удочка: замена грани своего кубика гранью д6 врага (кроме Каменного/временных), 1/бой; возврат из Болота (Каменный не вытягивается); игра предлагает при незачётных (E3/E23). RULES.md §10."
+    added: 2026-11-16
+    revised: ""
+  - name: cross
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/artifacts.md, design/gdd/damage-order.md]
+    category: artifact
+    unique_per_run: true
+    notes: "Крестик: ×2 по нежити в свой ход → святой; самоурон нежити = урон по персонажу, стакается с Шипами, не святой (E5). RULES.md §4, §10."
+    added: 2026-11-16
+    revised: ""
+  - name: numerator
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/artifacts.md, design/gdd/turn-machine.md]
+    category: artifact
+    unique_per_run: true
+    notes: "Нумератор: RECORD при Дубле вместо обязательного переброса. RULES.md §3.3, §10."
+    added: 2026-11-16
+    revised: ""
+  - name: glass_die
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/damage-order.md]
+    category: die
+    unique_per_run: false
+    notes: "Стеклянный: ×2 к своей комбинации мгновенно, стаки; ломается после учёта и обновления банка (E4). RULES.md §12."
+    added: 2026-11-16
+    revised: ""
+  - name: ice_die
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/run-floors-enemies.md]
+    category: die
+    unique_per_run: false
+    notes: "Ледяной: 3 броска, холод=грань при ЗАПИСИ; нельзя заморозить и поджечь (E20); Вулкан −1/ход. RULES.md §12."
+    added: 2026-11-16
+    revised: ""
+  - name: magma_die
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/classes-enchantments.md]
+    category: die
+    unique_per_run: false
+    notes: "Магмовый: огонь=грань при ЗАПИСИ; превращение в Обсидиановый от Оледенения (вода — заготовка) (E13). RULES.md §12."
+    added: 2026-11-16
+    revised: ""
+  - name: obsidian_die
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/damage-order.md]
+    category: die
+    unique_per_run: false
+    notes: "Обсидиановый: урон своей комбинации (стаки); раскол 1/6 → урон грань×6, кубик выводится (E4). RULES.md §12."
+    added: 2026-11-16
+    revised: ""
+  - name: cheat_die
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/consumables.md]
+    category: die
+    unique_per_run: false
+    notes: "Мошенник: выбор грани после броска, 1/бой, зачарование не сбрасывается (E9). RULES.md §12."
+    added: 2026-11-16
+    revised: ""
+  - name: stone_die
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/turn-machine.md, design/gdd/run-floors-enemies.md]
+    category: die
+    unique_per_run: false
+    notes: "Каменный: не переворачивается, переброс только на следующий ход; в зачёт идёт; затопленный Удочкой не вытягивается (E2). RULES.md §3.3, §12."
+    added: 2026-11-16
+    revised: ""
+  - name: coffee
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/consumables.md, design/gdd/turn-machine.md]
+    category: consumable
+    unique_per_run: false
+    notes: "Кофе: доп. ход сразу после текущего, враг не ходит, стакается (E17). RULES.md §3.8, §11."
+    added: 2026-11-16
+    revised: ""
+  - name: dart
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/consumables.md, design/gdd/damage-order.md]
+    category: consumable
+    unique_per_run: false
+    notes: "Дротик: д20 урона, временный кубик (исчезает после броска), физический (E3). RULES.md §11."
+    added: 2026-11-16
+    revised: ""
+  - name: donut
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/consumables.md]
+    category: consumable
+    unique_per_run: false
+    notes: "Пончик: +10 HP без потолка. RULES.md §11."
+    added: 2026-11-16
+    revised: ""
+  - name: gum
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/consumables.md, design/gdd/custom-dice.md]
+    category: consumable
+    unique_per_run: false
+    notes: "Жвачка: выбор грани до броска, как переброс, зачарование сбрасывается, 1 бросок (E9). RULES.md §11."
+    added: 2026-11-16
+    revised: ""
+  - name: beer
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/consumables.md, design/gdd/damage-order.md]
+    category: consumable
+    unique_per_run: false
+    notes: "Пиво: ×2 у использующего, 1 ход, не стакается; 2 подряд → дебафф «В говно», пропуск хода (E18). RULES.md §11."
+    added: 2026-11-16
+    revised: ""
+  - name: ketamine
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/consumables.md, design/gdd/damage-order.md]
+    category: consumable
+    unique_per_run: false
+    notes: "Кетамин: ÷2 входящий урон владельца, весь бой; Пиво на этаже отключает защиту; без эффекта расходуется (E18). RULES.md §11."
+    added: 2026-11-16
+    revised: ""
 
 # Example:
 #
@@ -107,7 +358,133 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+# Записи ниже адресуют канонические расчёты. Выражения и таблицы намеренно не
+# копируются: единственный владелец арифметики — design/RULES.md.
+
+formulas:
+  - name: score_roll
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/dice-scoring.md
+      - design/gdd/turn-machine.md
+      - design/gdd/combo-upgrades.md
+      - design/gdd/custom-dice.md
+      - design/gdd/rewards-events.md
+    variables:
+      - faces
+      - gm_override
+    output_range: [0, 1000]
+    notes: "Разбор одного броска на экземпляры комбинаций с максимальной суммой:
+      RULES.md §1. Возвращает очки, разбивку и зачётность. gm_override — действие
+      GM_OVERRIDE (§1): выбор канонической разбивки тех же граней в окне после
+      принятия броска и до оценки; обязательства и сгорание не меняются, в Пустыне
+      недоступен. output_range — сумма одного броска без множителей прокачки; банк
+      аккумулирует несколько бросков и этим диапазоном не ограничен."
+    added: 2026-11-11
+    revised: "2026-11-16"
+
+  - name: compute_damage
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/damage-order.md
+      - design/gdd/turn-machine.md
+      - design/gdd/classes-enchantments.md
+      - design/gdd/combo-upgrades.md
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/artifacts.md
+      - design/gdd/consumables.md
+      - design/gdd/custom-dice.md
+    variables:
+      - breakdown
+      - combo_upgrade_levels
+      - instant_effects
+      - enemy_context
+    output_range: [0, null]
+    notes: "Фиксированный порядок групп множителей (E4): пассивные (прокачка,
+      контекст, надетые артефакты) → временные (расходники/Пиво, способности) →
+      ситуативные (кубики: Стеклянный/Обсидиановый ×2 к своей комбинации, стаки при
+      двух кубиках). Множитель прокачки — к очкам своего экземпляра. Мгновенный урон
+      Рыцаря (E6) = полная сумма разбивки броска, умножается прокачкой и любыми
+      множителями, считается после всех модификаторов; прочие мгновенные эффекты
+      (Оледенение, Поджигание, Электризация, Магия крови, Ледяной, Магмовый) —
+      отдельно, без множителей банка. После Крестика (×2 по нежити → святой) идут
+      иммунитет и уязвимость (×2/×5, включая мгновенные), затем фильтр Призрачного
+      (уязвимость до фильтра). Самоурон нежити от Крестика (E5) = урон, нанесённый
+      персонажу (с модификаторами нежити, без множителей персонажа/местности),
+      стакается с Шипами, святым не становится. Типы — damage_types (§4). Кап не
+      вводится (null). Превью и факт — один расчёт; в Пустыне превью скрыто (Q9/E22)."
+    added: 2026-11-11
+    revised: "2026-11-16"
+
+  - name: ghost_threshold
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/damage-order.md
+      - design/gdd/run-floors-enemies.md
+    variables:
+      - floor
+    output_range: [50, 250]
+    expression: "50 * floor"
+    notes: "Порог Призрачного врага: RULES.md §4 и §8.3, floor = 1..5 (§8.2).
+      Применяется к каждому источнику урона отдельно: запись, мгновенный урон
+      Рыцаря, закреплённая часть при сгорании."
+    added: 2026-11-11
+    revised: ""
+
+  # 2026-11-16: запись устарела. Принятое решение Q12 (docs/proposals/DECISIONS.md):
+  # максимума здоровья у персонажей НЕТ (RULES.md §5); вместо потолка введено
+  # расчётное здоровье — см. calculated_character_hp. Прежняя форма
+  # base_max_hp + armor_bonus и статус pending-author сняты: base_max_hp не существует.
+  - name: character_max_hp
+    status: deprecated
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/turn-machine.md
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/artifacts.md
+      - design/gdd/consumables.md
+      - design/gdd/rewards-events.md
+    variables:
+      - base_max_hp
+      - armor_bonus
+    output_range: [null, null]
+    expression: "base_max_hp + armor_bonus"
+    notes: "УСТАРЕЛО: максимума здоровья у персонажей нет (RULES.md §5, принятое
+      решение Q12 в docs/proposals/DECISIONS.md). Расчётное здоровье адресуется
+      записью calculated_character_hp и не является потолком. Выражение и переменные
+      сохранены как история записи; base_max_hp каноном не существует."
+    added: 2026-11-16
+    revised: "2026-11-16"
+
+  # 2026-11-16: расчётное здоровье персонажа (RULES.md §5, принятое решение Q12).
+  # База для вычисления величин, НЕ потолок: текущее HP может быть выше.
+  # armor_bonus = 20 × этаж при Латах, иначе 0 (таблица §10); бонус добавляется
+  # напрямую к текущему HP, при смене этажа — на разницу бонусов, при утрате Лат
+  # вычитается. У врагов максимум сохраняется (§8.2, §3.7 шаг 4).
+  - name: calculated_character_hp
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/turn-machine.md
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/artifacts.md
+      - design/gdd/consumables.md
+      - design/gdd/rewards-events.md
+    variables:
+      - armor_bonus
+    output_range: [100, 200]
+    expression: "100 + armor_bonus"
+    notes: "Расчётное здоровье персонажа: RULES.md §5 и §10. armor_bonus = 20 × этаж
+      при Латах, иначе 0 (таблица §10, этаж 1..5 по §8.2). Это база вычисления
+      величин, не потолок: текущее HP может быть выше расчётного. Восстановление
+      после босса (§5) доводит HP до расчётного, не уменьшая более высокое текущее;
+      лечение на отдыхе (§9.3) — 50% расчётного; Пончик (§11) лечит без ограничения.
+      Заменяет устаревшую запись character_max_hp."
+    added: 2026-11-16
+    revised: "2026-11-16"
 
 # Example:
 #
@@ -140,7 +517,78 @@ formulas: []
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: dice_count
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/dice-scoring.md
+      - design/gdd/turn-machine.md
+      - design/gdd/custom-dice.md
+    value: 5
+    unit: dice
+    notes: "Размер полной руки и условие стрита: RULES.md §1. Рука может быть усечена
+      (выведенные/затопленные кубики); слот восполняется обычным кубиком в начале
+      следующего хода любого игрока (E1). Стрит невозможен при <5 кубиков."
+    added: 2026-11-11
+    revised: ""
+
+  - name: party_max
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/turn-machine.md
+      - design/gdd/run-floors-enemies.md
+    value: 4
+    unit: characters
+    notes: "Партия 1..4 персонажа, повторы классов разрешены в v1: RULES.md §5."
+    added: 2026-11-11
+    revised: ""
+
+  # 2026-11-16: значение 100 не менялось; канон (RULES.md §5) задаёт НАЧАЛЬНОЕ
+  # здоровье. Максимума у персонажей нет (принятое решение Q12,
+  # docs/proposals/DECISIONS.md); расчётное здоровье адресуется записью
+  # calculated_character_hp. Запись сохранена под прежним именем ради ссылок.
+  # Синхронизировано: turn-machine, run-floors-enemies, artifacts, consumables, rewards-events.
+  - name: max_character_hp
+    status: active
+    source: design/RULES.md
+    referenced_by:
+      - design/gdd/turn-machine.md
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/artifacts.md
+      - design/gdd/consumables.md
+      - design/gdd/rewards-events.md
+    value: 100
+    unit: hp
+    notes: "НАЧАЛЬНОЕ здоровье персонажа: RULES.md §5. Это стартовая величина, не
+      максимум: максимума здоровья у персонажей нет (принятое решение Q12).
+      Расчётное здоровье (100 + бонусы Лат) адресуется записью calculated_character_hp
+      и служит базой вычисления величин, а не потолком. Имя записи сохранено для
+      совместимости ссылок."
+    added: 2026-11-11
+    revised: "2026-11-16"
+
+  - name: base_lock_limit
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/turn-machine.md, design/gdd/artifacts.md]
+    value: 1
+    unit: locks_per_battle
+    notes: "Базовый лимит закреплений за бой; Карандаш +1 (итого 2). Повторное
+      закрепление обновляет текущий банк (E14). RULES.md §3.4, §10."
+    added: 2026-11-16
+    revised: ""
+  - name: obsidian_split_multiplier
+    status: active
+    source: design/RULES.md
+    referenced_by: [design/gdd/custom-dice.md, design/gdd/damage-order.md]
+    value: 6
+    unit: multiplier
+    notes: "Урон при расколе Обсидианового = выпавшая грань × 6 (E4, заменил 6д6).
+      RULES.md §12."
+    added: 2026-11-16
+    revised: ""
 
 # Example:
 #
@@ -167,3 +615,367 @@ constants: []
 #     unit: slots
 #     added: 2026-03-26
 #     revised: ""
+
+# ─── TABLES ──────────────────────────────────────────────────────────────────
+# ПРОИЗВОДНЫЕ КОПИИ числовых таблиц канона (решение автора 2026-11-16, вариант A,
+# ADR-0008). Канон design/RULES.md — единственный владелец истины; каждая запись
+# derived_from указывает раздел. CI-тест registry_tables_sync.test.ts сверяет
+# копии с каноном; правка канона без синхронизации tables валит тест.
+# Генератор Registry (prebuild) читает эту секцию; парсинг канона в генераторе
+# запрещён (вариант B отклонён).
+
+tables:
+  - name: single_face_scores
+    status: active
+    derived_from: "design/RULES.md §1 (Зачётные одиночные грани)"
+    referenced_by:
+      - design/gdd/dice-scoring.md
+      - design/gdd/combo-upgrades.md
+    values:
+      1: 10
+      5: 5
+    notes: "Остальные грани (2,3,4,6) очков не дают."
+    added: 2026-11-16
+    revised: ""
+  - name: combo_scores
+    status: active
+    derived_from: "design/RULES.md §1 (Комбинации за один бросок)"
+    referenced_by:
+      - design/gdd/dice-scoring.md
+      - design/gdd/combo-upgrades.md
+      - design/gdd/custom-dice.md
+    values:
+      set:    { 1: 100, 2: 20, 3: 30, 4: 40, 5: 50, 6: 60 }
+      quad:   { 1: 200, 2: 40, 3: 60, 4: 80, 5: 100, 6: 120 }
+      royal:  { 1: 1000, 2: 200, 3: 300, 4: 400, 5: 500, 6: 600 }
+      small_straight: 125
+      big_straight: 250
+    notes: "Сет=3 одинаковые, Каре=4, Роял=5; стриты только при участии всех 5
+      костей (при <5 невозможны, E1)."
+    added: 2026-11-16
+    revised: ""
+  - name: upgrade_multipliers
+    status: active
+    derived_from: "design/RULES.md §7 (Прокачка комбинаций)"
+    referenced_by:
+      - design/gdd/combo-upgrades.md
+      - design/gdd/damage-order.md
+    values:
+      1: 2
+      2: 3
+      3: 4
+      4: 5
+      5: 10
+    notes: "Шкалы уровней 0–5; уровень 0 = базовое состояние (×1, отсутствие
+      записи). Отдельные шкалы: Сет/Каре/Роял/Малый стрит/Большой стрит/Единицы/Пятёрки."
+    added: 2026-11-16
+    revised: ""
+  - name: enemy_slots
+    status: active
+    derived_from: "design/RULES.md §8.2 (Параметры врагов по этажам)"
+    referenced_by:
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/damage-order.md
+    values:
+      1: { fight1: { hp: 100, dice: 1 }, fight2: { hp: 150, dice: 1 }, boss: { hp: 200, dice: 2 } }
+      2: { fight1: { hp: 200, dice: 2 }, fight2: { hp: 300, dice: 2 }, boss: { hp: 400, dice: 3 } }
+      3: { fight1: { hp: 300, dice: 3 }, fight2: { hp: 450, dice: 3 }, boss: { hp: 600, dice: 4 } }
+      4: { fight1: { hp: 400, dice: 4 }, fight2: { hp: 600, dice: 4 }, boss: { hp: 800, dice: 5 } }
+      5: { fight1: { hp: 500, dice: 5 }, fight2: { hp: 750, dice: 5 }, boss: { hp: 1000, dice: 6 } }
+    notes: "dice = число д6 атаки (урон = сумма граней, E3). Разновидности §8.3
+      применяются поверх (Бронированный ×2 HP, Избитый ÷ этаж)."
+    added: 2026-11-16
+    revised: ""
+  - name: knight_trigger
+    status: active
+    derived_from: "design/RULES.md §6.1 (Рыцарь — шкала условия мгновенного урона)"
+    referenced_by:
+      - design/gdd/classes-enchantments.md
+    values:
+      0: first
+      1: 5
+      2: 4
+      3: 3
+      4: 2
+      5: 0
+    notes: "Уровень → минимальное число костей броска; 'first' — только первый ЛИЧНЫЙ
+      бросок в бою (per-Рыцарь флаг); 0 — всегда (любое число костей, каждый бросок).
+      Уровни 1–5 срабатывают на каждом подходящем броске [ДОПУЩЕНИЕ §6.1]; усечённая
+      рука <5 для уровня 1 не срабатывает (dice_count)."
+    added: 2026-11-24
+    revised: ""
+  - name: mage_multiplier
+    status: active
+    derived_from: "design/RULES.md §6.2 (Маг — множитель урона/лечения зачарований)"
+    referenced_by:
+      - design/gdd/classes-enchantments.md
+      - design/gdd/damage-order.md
+    values:
+      1: 1.5
+      2: 2
+      3: 3
+      4: 4
+      5: 5
+    notes: "Уровень → множитель на урон и лечение всеми зачарованиями Мага (§6.2);
+      применяется по enchantOwner кости (E19), не по активному персонажу хода и не
+      как общий множитель банка/Рыцаря. уровень 0 = базовое состояние (×1, отсутствие
+      записи). Дробный ×1.5 хранится как есть, без округления."
+    added: 2026-11-24
+    revised: ""
+  # 2026-11-26 (rules-audit-core, ВОПРОС 1; прецедент варианта A — knight_trigger/mage_multiplier):
+  # канонические множители конвейера §4 НЕ имели собственного поля в реестре и
+  # адресовались совпадением значения несвязанной записи: ×2 — первым множителем
+  # шкалы прокачки §7 (tables.upgrade_multipliers, уровень 1), ×5 святого — размером
+  # руки (constants.dice_count), коэффициент порога Призрачного — нижней границей
+  # диапазона формулы (formulas.ghost_threshold.output_range[0]). Совпадение — не канал
+  # связи: правка §7/§1/§8.2 молча меняла бы §4/§8.3. По варианту A заводятся ЯВНЫЕ
+  # поля; каждое обязано сверяться с конкретной строкой канона
+  # (tests/unit/engine/registry_tables_sync.test.ts). Числа здесь — копии, не новые правила.
+  - name: damage_multipliers
+    status: active
+    derived_from: "design/RULES.md §4 (Урон врагу: Крестик, уязвимость, фильтр Призрачного; E4) + §8.3, §10, §11, §12"
+    referenced_by:
+      - design/gdd/damage-order.md
+      - design/gdd/run-floors-enemies.md
+      - design/gdd/artifacts.md
+      - design/gdd/consumables.md
+      - design/gdd/custom-dice.md
+    values:
+      cross_multiplier: 2
+      vulnerability_multiplier: 2
+      holy_multiplier: 5
+      situational_die_multiplier: 2
+      beer_multiplier: 2
+      ketamine_divisor: 2
+      ghost_threshold_per_floor: 50
+    notes: "Числовые множители конвейера §4 — каждое поле адресует собственное
+      каноническое основание, а не совпадение с §7/§1/§8.2. cross_multiplier — Крестик ×2 по нежити
+      в свой ход (§4 «Крестик: ×2 по нежити», §10 «урон по нежити в свой ход удвоен»).
+      vulnerability_multiplier — ×2 к совпавшей стихии (§4 «итог экземпляра ×2»,
+      §8.3 Пылающий/Замороженный «множитель x2»). holy_multiplier — ×5 святого по
+      Призрачному (§4 «×5 для святого», §8.3 «множитель x5»). situational_die_multiplier —
+      ситуативный ×2 Стеклянного/Обсидианового к очкам СВОЕЙ комбинации (§4 E4
+      «Ситуативный множитель ×2», §12 «гарантированно наносит двойной урон», стаки ×2×2).
+      beer_multiplier — Пиво ×2 у использовавшего на 1 ход, не стакается (§11 «наносит
+      двойной урон», E18). ketamine_divisor — Кетамин делит входящий урон (§11
+      «снижает получаемый урон вдвое», E18) это ДЕЛИТЕЛЬ входящего урона персонажу,
+      не множитель конвейера §4. ghost_threshold_per_floor — коэффициент порога
+      Призрачного на этаж: порог = коэффициент × этаж (§4 «если итог < 50 × этаж»,
+      §8.3 «не получает урон меньше 50 × текущий этаж», этаж 1..5 по §8.2).
+      Совпадения значений с §7 (уровень 1 = ×2) и §1 (dice_count = 5) случайны и
+      каналом связи НЕ являются; совпадение с formulas.ghost_threshold.output_range[0]
+      контролируется сверкой (миграция адресации — production/qa/rules-audit-core-2026-11-26.md)."
+    added: 2026-11-26
+    revised: ""
+  # 2026-12-10 (custom-dice-001 prerequisite, AC-5; вариант A, ADR-0008): числа
+  # нестандартных кубиков §12 не имели адреса в реестре. Урон раскола Обсидианового
+  # (грань × 6) адресуются ОТДЕЛЬНЫМ полем constants.obsidian_split_multiplier —
+  # совпадение чисел случайно, каналы разные (прецедент damage_multipliers).
+  - name: dice_types
+    status: active
+    derived_from: "design/RULES.md §12 (Нестандартные кубики: Ледяной — «можно бросить лишь трижды»; Обсидиановый — «шанс расколоться 1/6»)"
+    referenced_by:
+      - design/gdd/custom-dice.md
+    values:
+      ice_rolls: 3
+      obsidian_split_chance_denominator: 6
+    notes: "Счётчик бросков Ледяного при взятии в руку (3, §12) и знаменатель шанса
+      раскола Обсидианового (1/6, §12/E4). Урон раскола = грань × constants.obsidian_split_multiplier
+      (6) — ДРУГОЙ адрес, не дублировать; совпадение значений случайно. Числа —
+      производные копии канона, сверка — registry_tables_sync."
+    added: 2026-12-09
+    revised: ""
+
+# ─── GENERATION ──────────────────────────────────────────────────────────────
+# Пулы и таблицы seeded-генерации контента забега (ADR-0009 §7, Accepted
+# 2026-12-09; run-floors-enemies story-001; вариант A, ADR-0008).
+#
+# `generation.pools` — УПОРЯДОЧЕННЫЕ МАССИВЫ (ADR-0009 §7 «индексы nextInt
+# стабильны»; риск-блок §Risks: «пулы — только readonly массивы … не Object.keys»):
+# позиция элемента = нижняя граница индекса розыгрыша nextInt по размеру пула,
+# порядок = порядок строк канона §8.2–§8.4. Генератор отказывается эмитировать
+# пустой или неконсистентный пул (guard непустого пула ADR-0009 §2 на уровне
+# данных) и выводит поле id закрытым union литералов, поэтому продуктивный код
+# получает идентификаторы, совместимые с замкнутыми union core/state.ts
+# (MonsterId/LocationId/EntityName) без приведения типов и без второго списка.
+#
+# `generation.tables` — именованные таблицы стадии A/B (ADR-0009 §7): здесь
+# enemy_variant_modifiers (§8.3) и экономика выдач стадии B — reward_gold (§9.1),
+# altar_gold (§9.2), treasury_gold/shop_prices (§9.4). Числа — производные копии
+# канона с derived_from; сверка с конкретными строками §8.2–§8.4 и §9 живёт
+# ТОЛЬКО в tests/unit/engine/registry_tables_sync.test.ts (генератор канон не читает).
+#
+# Пробел ADR-0009 §7 закрыт двумя историями: pools.monsters/enemy_variants/
+# locations + tables.enemy_variant_modifiers — run-floors-enemies story-001
+# (стадия A); pools.reward_categories + tables.reward_gold/altar_gold/
+# treasury_gold/shop_prices — rewards-events story-001 (стадия B, экономика
+# выдач). ОСТАЁТСЯ открытым: `pools.events` (перечень §9.4 для A3-розыгрыша) —
+# владелец run-002 (стадия A, тип ивента), list пока живёт замкнутым union
+# GENERATED_EVENT_KINDS в core/state.ts.
+generation:
+  pools:
+    monsters:
+      derived_from: "design/RULES.md §8.2 (Монстры: Гомункул/Драугр/Гиганская крыса/Кобра/Амбал/Гоблин)"
+      referenced_by:
+        - design/gdd/run-floors-enemies.md
+      values:
+        - { id: homunculus, canon_name: "Гомункул", undead: true }
+        - { id: draugr, canon_name: "Драугр", undead: true }
+        - { id: giant_rat, canon_name: "Гиганская крыса", undead: false }
+        - { id: cobra, canon_name: "Кобра", undead: false }
+        - { id: brute, canon_name: "Амбал", undead: false }
+        - { id: goblin, canon_name: "Гоблин", undead: false }
+      notes: "Пул розыгрыша A2 (стадия A, шаг 1). Порядок — нумерованный список
+        §8.2. undead — признак нежити §8.2/§8.3 [ДОПУЩЕНИЕ] «Нежить — Гомункул и
+        Драугр»; тот же признак адресует damage/compute-damage.ts isUndeadMonster
+        (сверка множеств — registry_tables_sync). HP/атака монстра здесь НЕ заданы:
+        они из tables.enemy_slots по этажу и слоту (§8.2)."
+      added: 2026-12-09
+      revised: ""
+    enemy_variants:
+      derived_from: "design/RULES.md §8.3 (Разновидности врагов: Пылающий/Замороженный/Шипастый/Бронированный/Призрачный/Избитый)"
+      referenced_by:
+        - design/gdd/run-floors-enemies.md
+      values:
+        - { id: burning_variant, canon_name: "Пылающий", phase: elemental_bonus }
+        - { id: frozen_variant, canon_name: "Замороженный", phase: elemental_bonus }
+        - { id: spiky_variant, canon_name: "Шипастый", phase: retaliation }
+        - { id: armored_variant, canon_name: "Бронированный", phase: hp }
+        - { id: ghost_variant, canon_name: "Призрачный", phase: damage_filter }
+        - { id: bruised_variant, canon_name: "Избитый", phase: hp }
+      notes: "Пул розыгрыша A2 (стадия A, шаг 2) [ДОПУЩЕНИЕ ADR-0009 §1]:
+        разновидность есть всегда, «без разновидности» в каноне нет. Порядок —
+        строки таблицы §8.3. id совпадают с именами entities (EntityName) для
+        разновидностей с иммунитетами/уязвимостями/фильтром — burning_variant/
+        frozen_variant/ghost_variant (единственный канал защиты боевого расчёта,
+        damage/damage-context.ts), и продолжают суффикс `_variant` для spiky/
+        armored/bruised, записей entities не имеющих. phase — фаза применения
+        эффекта §8.3: elemental_bonus (доп. д6 × этаж стихией, бой), retaliation
+        (ответный урон, шаг 3 §3.7), hp (модификатор maxHp при генерации —
+        generation.tables.enemy_variant_modifiers), damage_filter (фильтр
+        ghost_threshold на каждый экземпляр урона)."
+      added: 2026-12-09
+      revised: ""
+    locations:
+      derived_from: "design/RULES.md §8.4 (Локации: Вулкан/Айсберг/Болото/Проклятый старый дом/Полянка/Пустыня)"
+      referenced_by:
+        - design/gdd/run-floors-enemies.md
+      values:
+        - { id: volcano, canon_name: "Вулкан" }
+        - { id: iceberg, canon_name: "Айсберг" }
+        - { id: swamp, canon_name: "Болото" }
+        - { id: cursed_house, canon_name: "Проклятый старый дом" }
+        - { id: glade, canon_name: "Полянка" }
+        - { id: desert, canon_name: "Пустыня" }
+      notes: "Пул розыгрыша A2 (стадия A, шаг 3 — третий независимый nextInt).
+        Порядок — строки таблицы §8.4; id = замкнутый union LocationId
+        (core/state.ts). Локация принадлежит контенту узла (ADR-0009 §1
+        EnemyContent.location); BattleState.location заполняется из контента при
+        начале боя (§4), в стадии A отдельного поля боя не появляется. Эффекты
+        локаций §8.4 — run-floors-enemies stories 006–009."
+      added: 2026-12-09
+      revised: ""
+    reward_categories:
+      derived_from: "design/RULES.md §9.1 (Сундук со случайным содержимым: кость, расходник или артефакт)"
+      referenced_by:
+        - design/gdd/rewards-events.md
+      values:
+        - { id: die, canon_name: "Кость", unique_per_run: false }
+        - { id: consumable, canon_name: "Расходник", unique_per_run: false }
+        - { id: artifact, canon_name: "Артефакт", unique_per_run: true }
+      notes: "Порядок B2-розыгрыша КАТЕГОРИИ сундука (ADR-0009 §2 строка B2, §7):
+        [die, consumable, artifact] = порядок перечисления §9.1 «кость, расходник
+        или артефакт». Равномерный выбор категории и предмета — [ДОПУЩЕНИЕ E15]
+        §9.4 «Конкретные веса выбора категорий — равномерный выбор из допустимого
+        пула»; весовой таблицы в реестре нет, значит веса равны (ADR-0009 §7
+        «равномерность весов по умолчанию = отсутствие весовой таблицы»).
+        `id` совпадают со значениями поля `items.*.category` (сверка
+        registry_tables_sync), поэтому пул предметов категории выводится из items
+        фильтром по category — второго списка предметов нет. `unique_per_run` —
+        признак схлопывания §9.4 [УТОЧНЕНО] E12/E15: строка с true — единственный
+        сужаемый пул (уникален в забеге), остальные повторяются неограниченно;
+        при пустом допустимом пуле такой категории категория розыгрывается повторно
+        из строк с false (ADR-0009 §2/B2 + §3 «сундук: категория схлопывается»).
+        Порядок offer Магазина (B3) — ДРУГОЙ адрес: строки таблицы §9.4 «Магазин»,
+        эмитированные таблицей generation.tables.shop_prices (артефакт/расходник/
+        кость), а не порядок этого пула."
+      added: 2026-12-13
+      revised: ""
+  tables:
+    enemy_variant_modifiers:
+      derived_from: "design/RULES.md §8.3 (Бронированный: текущее здоровье × 2; Избитый: текущее здоровье ÷ текущий этаж)"
+      referenced_by:
+        - design/gdd/run-floors-enemies.md
+      values:
+        - { id: armored_variant, hp_multiply: 2, hp_divide_by_floor: false }
+        - { id: bruised_variant, hp_multiply: 1, hp_divide_by_floor: true }
+      notes: "Модификаторы maxHp боевого узла при генерации (ADR-0009 §2 «Вывод
+        слота и характеристик врага»): hp0 = tables.enemy_slots[floor][slot].hp,
+        затем × hp_multiply и, при hp_divide_by_floor, ÷ НОМЕР ТЕКУЩЕГО ЭТАЖА
+        (1..5 из каркаса §8.1) — не функция округления: дробное значение хранится
+        как есть (docs/OPEN_QUESTIONS.md «Отклонено» п.2; GDD run-floors-enemies
+        AC). hp_multiply: 1 — нейтральный множитель «без умножения» (прецедент
+        материализованного ×1: tables.mage_multiplier уровень 0). id обязаны
+        входить в pools.enemy_variants (сверка — registry_tables_sync);
+        разновидности вне таблицы maxHp не меняют — их эффекты в боевой фазе."
+      added: 2026-12-09
+      revised: ""
+    reward_gold:
+      derived_from: "design/RULES.md §9.1 (Золото: обычный монстр — 10, босс — 50)"
+      referenced_by:
+        - design/gdd/rewards-events.md
+      values:
+        - { id: monster, gold: 10 }
+        - { id: boss, gold: 50 }
+      notes: "Золото за завершённый победой бой (ADR-0009 §4 «Конец боя (победа)»:
+        начисление по таблице reward_gold — единственный канал величины, §9.1).
+        Ключевые id — ТИП побеждённого узла: monster = обычный монстр (боевой узел
+        fight1/fight2), boss = босс-узел §8.1. Сокровищница сюда НЕ входит: это
+        отдельный ивент §9.4 (E11) со своей таблицей treasury_gold — устаревшая
+        строка «сокровищница — 20» из канона удалена (design/gdd/rewards-events.md).
+        Числа — копия §9.1, в коде rewards литералов экономики нет (AC-4)."
+      added: 2026-12-13
+      revised: ""
+    altar_gold:
+      derived_from: "design/RULES.md §9.2 (Алтарь: команда получает 50 золота и выбирает одно из трёх усилений)"
+      referenced_by:
+        - design/gdd/rewards-events.md
+      values:
+        - { id: altar, gold: 50 }
+      notes: "Золото Алтаря — первого узла 1 этажа (§9.2; ADR-0009 §2/B1: опции
+        предвычислены стадией B, золота в контенте узла нет — начисление читает
+        таблицу в момент выдачи, rewards-004). Отдельная таблица, а НЕ строка
+        reward_gold: основание канона другое (§9.2 против §9.1) и выдаётся оно
+        не за бой. 50 совпадает с boss-золотом случайно — адрес сверки разный."
+      added: 2026-12-13
+      revised: ""
+    treasury_gold:
+      derived_from: "design/RULES.md §9.4 (Сокровищница: случайный артефакт и 50 золота)"
+      referenced_by:
+        - design/gdd/rewards-events.md
+      values:
+        - { id: treasury, gold: 50 }
+      notes: "Золото ивента «Сокровищница» (E11, §9.4; rewards-007). При пустом
+        допустимом пуле артефактов выдаётся ТОЛЬКО это золото — offer=[] (правило
+        исчерпания пула ADR-0009 §3), ивент не падает."
+      added: 2026-12-13
+      revised: ""
+    shop_prices:
+      derived_from: "design/RULES.md §9.4 (Магазин: Артефакт 100 / Расходник 20 / Кость 50 золота)"
+      referenced_by:
+        - design/gdd/rewards-events.md
+      values:
+        - { id: artifact, gold: 100 }
+        - { id: consumable, gold: 20 }
+        - { id: die, gold: 50 }
+      notes: "Цены Магазина §9.4 (rewards-006). id = категории items (совпадают с
+        pools.reward_categories — сверка registry_tables_sync), порядок строк =
+        порядок markdown-таблицы §9.4 = порядок offer B3 (ADR-0009 §2), НЕ порядок
+        пула категорий. Тот же канал адресует денежную компенсацию ставки-артефакта
+        Бродяги при пустом допустимом пуле (ADR-0009 §3: «компенсация по таблице
+        shop_prices.artifact золотом»). Покупка ограничена одной штукой каждого
+        вида (§9.4 «по одной штуке каждого») — лимит величина константная
+        («одна»), в реестр не вынесена: тюнинг-ручка §9.4 не предполагает её
+        изменения; владелец проверки — rewards-006."
+      added: 2026-12-13
+      revised: ""

@@ -4,8 +4,15 @@ extensions:
   - ./.pi/extensions/ocgs-drift-detector
   - ./.pi/extensions/ocgs-hooks
   - ./.pi/extensions/ocgs-path-guard
-  - ./.pi/extensions/ocgs-question
   - ./.pi/extensions/ocgs-tool-map
   - ./.pi/extensions/ocgs-validate
 skills:
   enableSkillCommands: true
+modelRoles:
+  ocgs_fast: alibaba-token-plan/qwen3.8-flash
+  ocgs_deep: kimi-code/k3.1-pro
+task:
+  agentModelOverrides:
+    creative-director: "@ocgs_deep"
+    technical-director: "@ocgs_deep"
+    producer: "@ocgs_deep"

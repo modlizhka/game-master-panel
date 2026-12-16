@@ -23,34 +23,972 @@
 #   NNN = three-digit zero-padded sequence per system, starting at 001
 #
 # STATUS VALUES: active | deprecated | superseded-by: TR-[system]-NNN
+#
+# PROVENANCE: IDs inherited unchanged from tr-baseline-2026-11-16.md
+# (/create-architecture, 120 TR). Registered by /architecture-review
+# 2026-11-19 (written 2026-11-20); GDD wording unchanged since baseline,
+# no renumbering, no new requirements found.
 
 version: 1
-last_updated: ""
+last_updated: "2026-11-20"
 
-requirements: []
+requirements:
+  - id: TR-dice-scoring-001
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Единица оценки — один завершённый бросок целиком; частичный ввод отклоняется движком"
+    created: 2026-11-16
+    revised: ""
+    status: active
 
-# --- EXAMPLE ENTRIES (remove when first real entries are added) ---
-#
-# - id: TR-combat-001
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Player takes damage from enemies based on attack power minus defence"
-#   created: 2026-03-10
-#   revised: ""
-#   status: active
-#
-# - id: TR-combat-002
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Combo window timing is 0.4 seconds between hits"
-#   created: 2026-03-10
-#   revised: "2026-04-01"
-#   status: active
-#
-# - id: TR-combat-003
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Old damage formula using raw stats"
-#   created: 2026-03-10
-#   revised: ""
-#   status: superseded-by: TR-combat-001
+  - id: TR-dice-scoring-002
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "`score_roll` — сериализуемая структура: сумма, типизированные экземпляры комбинаций, участвующие кости, незачётный остаток"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-003
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Экземпляры комбинаций хранятся в банке раздельно (поэкземплярная прокачка §4, §7)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-004
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Разбивка — алгоритм максимальной суммы §1; двойное использование кости запрещено; детерминированный приоритет при равенстве"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-005
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Обязательства по фактическому числу костей (E1); стрит невозможен при <5; Дубль = 2 одинаковые незачётные при любом числе костей"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-006
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Зачётность = свойство грани (1/5); GM_OVERRIDE не меняет обязательства/сгорание"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-007
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Окно «после принятия, до оценки»; предикат легальности разбивки; нелегальная отклоняется без изменения состояния; журнал/replay фиксируют"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-008
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Разбивка/сумма скрыты до раскрытия при ЗАПИСИ/сгорании (Q9); GM_OVERRIDE недоступен"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-009
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "Одинаковые грани → идентичный сериализуемый результат в обоих режимах"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-dice-scoring-010
+    system: dice-scoring
+    gdd: design/gdd/dice-scoring.md
+    requirement: "`dice_count` из реестра; локальных коэффициентов оценки нет"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-001
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Чистый `reduce(state, action)`; замкнутый union Action; PASS удалён (R1)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-002
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Общий стол и банк независимы от владельца текущего хода (§2)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-003
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "§3.1: эффект локации → восполнение руки (E1) → выбор костей; смерть от локации выбивает из инициативы (R7)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-004
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "§3.2: окно Мага → оценка/банк → Рыцарь → сгорание → обязательство; суб-порядок мгновенных и RNG фиксируется архитектурой"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-005
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "§3.3: 0 незачётных/Дубль → «Перебросить все» без Каменного, банк сохраняется; цикл замыкается броском (R3)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-006
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Не входит в переброс, остаётся до ЗАПИСИ; сброс стола при RECORD сохраняет слот/грань до конца боя"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-007
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Все незачётные; сужение отклоняется; три исхода §3.4 п.2 (R4)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-008
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Закреп несгораем (R5); лимит base_lock_limit=1/бой (+Карандаш=2, E14); повторный LOCK обновляет снимок текущим банком"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-009
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Урон = банк с множителями §4; обнуляет банк/закреп, сбрасывает стол (кроме Каменного), конец хода"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-010
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "§3.5: урон закрепом → банк в 0 → конец хода; стол НЕ сбрасывается (R2)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-011
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "§3.7 7 шагов атомарно; тик Поджигания после каждого броска (R8); пропуск атаки при HP≤0 (R6)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-012
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Максимума нет (Q12); calculated_character_hp — база не потолок; отрицательные HP допустимы"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-013
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Доп. ход сразу, враг не ходит, стакается — очередь в состоянии"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-014
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Игроки → классы → сид (given/random) → инициатива → Алтарь; сид фиксируется"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-turn-machine-015
+    system: turn-machine
+    gdd: design/gdd/turn-machine.md
+    requirement: "Русская причина; (state, action) детерминирован"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-001
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "`compute_damage` — единственный расчёт; превью и факт с одинаковым контекстом"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-002
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Порядок групп E4: пассивные → временные → ситуативные"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-003
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "База по экземплярам; прокачка только к своему экземпляру"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-004
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Ровно один тип из damage_types; Стеклянный наследует тип комбинации"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-005
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Оледенение/Поджигание/Электризация/Магия крови/Ледяной/Магмовый — без множителей банка; Рыцарь E6 — полная сумма со всеми множителями"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-006
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Урон комбинации → обновление банка → разрушение; стаки ×2×2"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-007
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Раскол 1/6 seeded RNG; урон грань×6; кубик выводится"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-008
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "×2 по нежити в ход владельца → святой; до иммунитета/уязвимости/фильтра"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-009
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Иммунитет обнуляет экземпляр; уязвимость ×2/×5 до фильтра, включая мгновенные"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-010
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "ghost_threshold 50×этаж к каждому экземпляру отдельно"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-011
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "= фактический урон по персонажу (модификаторы нежити да, персонажа/местности нет); физический, не святой, стакается с Шипами"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-012
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Каждое событие раздельно, включая обнулённые — с русской причиной"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-013
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Не изменяет RunState/RNG; в Пустыне скрыто"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-damage-order-014
+    system: damage-order
+    gdd: design/gdd/damage-order.md
+    requirement: "Не клампится; фильтр Призрачного не к атакам врага; порядок Кетамина ÷2 — архитектура"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-001
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Рыцарь: первый личный бросок в бою; состояние per-Рыцарь; повторные классы"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-002
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Одно зачарование одной кости после броска (или пропуск); Оледенение урон сразу; замена; переброс снимает"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-003
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Поле кости стола, сериализуемо; переход при сбросе/конце боя — архитектура"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-004
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Модификаторы последнего Мага на кости; бейдж владельца"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-005
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Цель Маг в конце хода; лечение сумма граней; мёртвый отклоняется; не урон"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-006
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Тик в конце каждого броска ровно раз; снимает Оледенение"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-007
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Оледенение/Поджигание отклоняются без изменения счётчика/окна"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-008
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Оледенение тушит сразу; Поджигание не срабатывает"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-classes-009
+    system: classes
+    gdd: design/gdd/classes-enchantments.md
+    requirement: "Наложение на скрытую грань; урон к фактическому HP сразу, величина скрыта; HP не замораживается"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-001
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "7 независимых шкал; upgrade_level→multiplier из §7"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-002
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "Уровни в состоянии забега, общие; повтор класса не создаёт шкал"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-003
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "Повышение не меняет базовые очки банка; превью отражает новый уровень"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-004
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "Превышение отклоняется; максимизированная ветка некликабельна (E21)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-005
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "Отсутствие записи = базовое состояние"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-006
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "Закреп снимок при сгорании получает поэкземплярные множители (E14)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-combo-007
+    system: combo
+    gdd: design/gdd/combo-upgrades.md
+    requirement: "Полный сброс очищает уровни (§5.4)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-001
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Маршрут генерируется заранее seeded RNG, скрыт; узлы по порядку; успех после последнего босса"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-002
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Просмотр/Оракул/рендер не перегенерируют; тот же сид воспроизводит"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-003
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Раскрывает сгенерированную карту без перегенерации"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-004
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Монстр/разновидность/локация seeded RNG; список §8.2; HP/атака §8.2 + эффект §8.3"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-005
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "burning/frozen/ghost_variant реестра; immunity/vulnerability в порядке §4"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-006
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Урон = сумма граней Nд6; временные исчезают после броска; «Автоматические броски» переключает ввод без изменения результата"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-007
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Последний завершённый ход врага (грани д6) в состоянии; очищается при начале боя"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-008
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Вулкан/Айсберг д6 + −1 Ледяным в начале хода; Болото после шага 7 (≤1/бой); Проклятый дом шаг 4 при HP>0; Полянка без эффектов"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-009
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Затопленный не занимает слот/не бросается/свойств не теряет; возврат Удочкой; Каменный нет (E2)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-010
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "HP÷этаж дробные как есть"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-run-011
+    system: run
+    gdd: design/gdd/run-floors-enemies.md
+    requirement: "Гибель одного — пропуск инициативы; полная — сброс забега (§5.4)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-001
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Сундук/золото генерируются заранее, выдача однократно при проверке смерти врага"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-002
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Золото общее (не отрицательное); предметы личные; обмен только через сделки"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-003
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Артефакты уникальны (множество встреченных); кубики/расходники дублируются; равномерный выбор [ДОПУЩЕНИЕ]"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-004
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Детерминированные переходы seeded RNG; окно без действия не продвигает RNG"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-005
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Одна кость, сначала бродяга, без модификаторов; ничья переброс; ставка у владельца; выигрыш того же вида"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-006
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "2 одного вида; скрыто до подтверждения; атомарная сделка; невалидный набор не расходует RNG"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-007
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Костёр=Лагерь: шкала+классы+лечение 50% расчётного атомарно; без потолка"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-008
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "Цены/лимиты; нехватка отключает покупку без изменения кошелька/RNG"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-rewards-009
+    system: rewards
+    gdd: design/gdd/rewards-events.md
+    requirement: "undo/redo в union нет; replay по журналу"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-001
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "Записи реестра unique_per_run; принадлежность персонажу; после гибели исчезают"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-002
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "20×этаж к текущему HP; пересчёт на разницу; утрата вычитает бонус без смерти"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-003
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "Часы/Карандаш/Удочка/Мошенник в состоянии боя; сброс нового боя; израсходован — отклонение"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-004
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "0 зачётных → переброс вместо сгорания, 1/бой, = REROLL"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-005
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "Окно после принятия до оценки; грань д6 врага (кроме Каменного/временных); сброс зачарования; нестандартный→обычный необратимо; 1/бой; возврат из Болота тот же заряд"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-006
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "Предикат вычисляется движком, отдаётся UI как состояние"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-artifacts-007
+    system: artifacts
+    gdd: design/gdd/artifacts.md
+    requirement: "Снимает обязательный переброс только при Дубле"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-001
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "Личные одноразовые; свой ход; списание у владельца; повтор отклоняется"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-002
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "Флаг per-персонаж, 1 ход, не стакается; ×2 у использовавшего; временная группа compute_damage"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-003
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "Факт употребления в границах этажа отдельно от длительности — предикат Кетамина"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-004
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "2 Пива подряд за бой → дебафф-пропуск хода"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-005
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "÷2 входящий урон владельца весь бой; Пиво на этаже отключает/расходует без эффекта"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-006
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "Выбор до броска; как переброс; зачарование сбрасывается; 1 бросок; Каменный нельзя"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-007
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "Физический урон seeded RNG через §4; временный кубик исчезает"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-consumables-008
+    system: consumables
+    gdd: design/gdd/consumables.md
+    requirement: "Пончик +HP без потолка; Кофе доп. ход очередью, мёртвого не воскрешает"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-001
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "Экземпляр: грань, зачётность, тип, владелец, зачарование+Маг, счётчик Ледяного, затопление, временность (§2)"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-002
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "Владелец заменяет обычную кость своей; dice_count и идентичность сохраняются"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-003
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "score_roll сообщает участие экземпляра в комбинации"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-004
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "1/бой, выбор после броска, зачарование не сбрасывается"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-005
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "Счётчик 3; огонь −1 (Вулкан); при 0 тает; холод=грань при ЗАПИСИ"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-006
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "Огонь=грань; Оледенение → Обсидиановый (владелец/идентичность); вода неактивна"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-007
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "Слот выводится; восполнение в начале следующего хода; разрушение после урона+банка"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-custom-dice-008
+    system: custom-dice
+    gdd: design/gdd/custom-dice.md
+    requirement: "Сид+действия воспроизводят грани/расколы/разрушения/журнал"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-001
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Тонкий клиент reducer; состояние из Zustand; изменения только Action"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-002
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "rollPolicy из движка; вторая реализация классификации запрещена"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-003
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Враги верх / поле центр / партия низ; сумка слева, свиток справа, иконки; 1280×720 и 1920×1080"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-004
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Деревянный резной стол; поле меняет палитру/погоду; мультяшный вектор"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-005
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Недоступное действие видимо + русская причина aria-describedby; store хранит последнее отклонение"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-006
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "data-testid; window.__GAME__ dev-only"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-007
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Светлая окантовка + модалка подробностей; клавиатура Enter/Esc"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-008
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Без одного цвета; порядок фокуса; aria-disabled мёртвые; aria-live; Playwright+axe"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-009
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Клик/клавиши граней; буфер rollPolicy; полный ENTER_FACES; «Автоматические броски»"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-010
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "«СЕЙЧАС НА КОСТЯХ» через score_roll без мутации; в Пустыне скрыт"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-011
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Индикатор «принят, не оценён»; Маг/GM_OVERRIDE/Удочка/Мошенник; триггер оценки — контракт Action"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-012
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Грани/сумма/разбивка/превью/закреп скрыты; видны зачётность/остаток закреплений/HP врага; Удочка вслепую"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-013
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Монстр/разновидность/локация/HP/атака/нежить/порог/повержен; вне боя «Врага нет»"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-014
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Имя/класс/HP+расчётное/метки/очередь Кофе/Пиво/Кетамин; инвентарь без передачи"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-015
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Этаж/узел/сид/режим/«Автоматические броски»/золото; смена сида — действие настройки"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-016
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "«В Болоте»; заряды у владельца; журнал раздельных событий"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-017
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Гибель партии → экран поражения + новый забег (§5.4); граница MVP"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-018
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Версия RunState + сид + журнал Action; экспорт/импорт JSON; несовместимая версия не играется"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-019
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Нет Math.random/Date.now/DOM; RNG только принятыми действиями"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-020
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Физика/виртуал одинаковый итог; раздельные RNG-потоки — архитектура"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-021
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Доступность из состояния после reduce; без UI-таймеров"
+    created: 2026-11-16
+    revised: ""
+    status: active
+
+  - id: TR-ux-022
+    system: ux
+    gdd: design/ux/master-panel.md
+    requirement: "Весь UI/журнал/причины на русском"
+    created: 2026-11-16
+    revised: ""
+    status: active

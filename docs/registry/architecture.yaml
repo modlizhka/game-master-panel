@@ -30,7 +30,7 @@
 #   Superseded entries:     Grep pattern="status: superseded"
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-09"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -43,7 +43,62 @@ last_updated: ""
 # interface: how other systems access this state (read-only property, method call,
 #   signal, shared resource, etc.) — this is the contract other ADRs depend on.
 
-state_ownership: []
+state_ownership:
+  - state: RunState.rng
+    status: active
+    owner_system: engine/core/rng
+    adr: docs/architecture/adr-0006-rng-streams.md
+    interface: "RunState.rng {world, playerRolls} (read-only для других; write только через reducer)"
+    write_access: reducer-only
+    referenced_by:
+      - docs/architecture/adr-0006-rng-streams.md
+      - docs/architecture/adr-0007-damage-order.md
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-11-16
+    revised: ""
+  - state: RunState.journal
+    status: active
+    owner_system: engine/core/journal
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    interface: "RunState.journal: GameEvent[] (русские строки, часть состояния; read-only для UI)"
+    write_access: reducer-only
+    referenced_by:
+      - docs/architecture/adr-0002-deterministic-reducer.md
+      - docs/architecture/adr-0007-damage-order.md
+    added: 2026-11-16
+    revised: ""
+  - state: action_log
+    status: active
+    owner_system: app/store
+    adr: docs/architecture/adr-0010-replay-persistence.md
+    interface: "app store аппендит Action только при rejected===null; serializeRun получает лог из store"
+    write_access: app-store-only
+    referenced_by:
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-11-16
+    revised: ""
+  - state: seenArtifacts
+    status: active
+    owner_system: engine/rewards
+    adr: docs/architecture/adr-0008-registry-config.md
+    interface: "RunState.seenArtifacts: ArtifactId[] (пул уникальности артефактов забега, E12/E15)"
+    write_access: reducer-only
+    referenced_by:
+      - docs/architecture/adr-0008-registry-config.md
+      - docs/architecture/adr-0009-run-content-generation.md
+    added: 2026-11-16
+    revised: ""
+  - state: RunState.map
+    status: active
+    owner_system: engine/run
+    adr: docs/architecture/adr-0009-run-content-generation.md
+    interface: "RunState.map: GeneratedMap — весь статический контент забега (маршрут/враги/ивенты/награды) предвычислен одним проходом в INIT_RUN; read-only для UI/replay; write только через reducer"
+    write_access: reducer-only (INIT_RUN; далее только флаги revealed через NODE_ACTION/oracle)
+    referenced_by:
+      - docs/architecture/adr-0009-run-content-generation.md
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-12-09
+    revised: ""
 
 # Example:
 #
@@ -71,7 +126,67 @@ state_ownership: []
 #
 # pattern options: signal | direct_call | event_bus | shared_resource | rpc | none
 
-interfaces: []
+interfaces:
+  - contract: state_transition
+    status: active
+    pattern: direct_call
+    producer: app/store (dispatch)
+    consumers: [engine/core/reducer]
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    signal_signature: "reduce(state: RunState, action: Action): Transition {state, rejected: string|null}"
+    referenced_by:
+      - docs/architecture/adr-0002-deterministic-reducer.md
+      - docs/architecture/adr-0006-rng-streams.md
+      - docs/architecture/adr-0007-damage-order.md
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-11-16
+    revised: ""
+  - contract: legality_policy
+    status: active
+    pattern: direct_call
+    producer: engine/core/policy
+    consumers: [app/screens, app/store]
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    signal_signature: "rollPolicy(state)/legalActions(state)/suggestions(state) — весь RunState"
+    referenced_by:
+      - docs/architecture/adr-0002-deterministic-reducer.md
+    added: 2026-11-16
+    revised: ""
+  - contract: damage_calc
+    status: active
+    pattern: direct_call
+    producer: engine/damage
+    consumers: [engine/turn, app/screens (preview)]
+    adr: docs/architecture/adr-0007-damage-order.md
+    signal_signature: "computeDamage(ctx)/previewDamage(state) — превью без RNG; раскол draw reducer в ctx.splitDraw"
+    referenced_by:
+      - docs/architecture/adr-0007-damage-order.md
+    added: 2026-11-16
+    revised: ""
+  - contract: replay_serialization
+    status: active
+    pattern: direct_call
+    producer: engine/core/replay
+    consumers: [app/adapters/persistence]
+    adr: docs/architecture/adr-0010-replay-persistence.md
+    signal_signature: "serializeRun(state, actions): RunRecord; replay(record): {final, ok, divergedAt?}"
+    referenced_by:
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-11-16
+    revised: ""
+  - contract: run_generation
+    status: active
+    pattern: direct_call
+    producer: engine/run (стадия A), engine/rewards (стадия B)
+    consumers: [engine/core/reducer (обработчик INIT_RUN — единственный call-site в продуктивном графе)]
+    adr: docs/architecture/adr-0009-run-content-generation.md
+    signal_signature: "generateRun(seed, reg): {skeleton: RunSkeleton; world}; fillRunContent(skeleton, world, reg): {map: GeneratedMap; world}; мировой поток fixed-order протокол §2 ADR-0009; nextInt только на непустых упорядоченных пулах"
+    referenced_by:
+      - docs/architecture/adr-0009-run-content-generation.md
+      - docs/architecture/adr-0006-rng-streams.md
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-12-09
+    revised: ""
 
 # Example:
 #
@@ -100,7 +215,31 @@ interfaces: []
 # Register a budget when an ADR explicitly claims a frame time allocation.
 # The registry lets /architecture-review verify the total doesn't exceed the target.
 
-performance_budgets: []
+performance_budgets:
+  - target_fps: 60
+    total_frame_budget_ms: 16.6
+    platform: PC
+    adr: docs/framework/technical-preferences.md
+    added: 2026-11-16
+    revised: ""
+  - system: reducer
+    status: active
+    budget_ms: 5.0
+    adr: docs/framework/technical-preferences.md
+    notes: "Один переход reduce(state, action)"
+    referenced_by:
+      - docs/architecture/adr-0002-deterministic-reducer.md
+    added: 2026-11-16
+    revised: ""
+  - system: endTurnChain
+    status: active
+    budget_ms: 16.0
+    adr: docs/framework/technical-preferences.md
+    notes: "Атомарная цепочка конца хода"
+    referenced_by:
+      - docs/architecture/adr-0007-damage-order.md
+    added: 2026-11-16
+    revised: ""
 
 # Example:
 #
@@ -131,7 +270,40 @@ performance_budgets: []
 # Register an API decision when the choice is non-obvious and other ADRs might
 # make a different choice for the same purpose without knowing this was decided.
 
-api_decisions: []
+api_decisions:
+  - purpose: prng
+    status: active
+    api: "mulberry32 (Math.imul/>>>), раздельные потоки world/playerRolls, rejection sampling nextInt"
+    not: Math.random / глобальный генератор / modulo-bias
+    adr: docs/architecture/adr-0006-rng-streams.md
+    reason: "Детерминизм и равенство режимов modulo playerRolls"
+    referenced_by:
+      - docs/architecture/adr-0006-rng-streams.md
+      - docs/architecture/adr-0007-damage-order.md
+    added: 2026-11-16
+    revised: ""
+  - purpose: registry_generation
+    status: active
+    api: "plain node-скрипт prebuild из entities.yaml → engine/data/registry.ts"
+    not: Vite-плагин / runtime YAML-парсер в engine / генерация кода из expression-строк
+    adr: docs/architecture/adr-0008-registry-config.md
+    reason: "tsc/Vitest node-env не через Vite; engine без зависимостей; формулы — метаданные"
+    referenced_by:
+      - docs/architecture/adr-0008-registry-config.md
+    added: 2026-11-16
+    revised: ""
+  - purpose: run_content_generation
+    status: active
+    api: "один seeded-проход внутри INIT_RUN мировым потоком, фиксированный порядок розыгрышей (ADR-0009 §2), равномерный nextInt по непустым упорядоченным пулам реестра, E12/E15 формула allowed = pool − seenArtifacts − referenced(map)"
+    not: lazy-генерация при входе в узел / генерация app-адаптером / отдельный RNG-поток для генерации / хранение только seed с пересчётом контента при загрузке
+    adr: docs/architecture/adr-0009-run-content-generation.md
+    reason: "Предпросмотр-независимость (Оракул/рендер/сейв не двигают RNG), побайтовый replay, один канал случайности забега"
+    referenced_by:
+      - docs/architecture/adr-0009-run-content-generation.md
+      - docs/architecture/adr-0006-rng-streams.md
+      - docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-12-09
+    revised: ""
 
 # Example:
 #
@@ -157,7 +329,55 @@ api_decisions: []
 # Register a pattern when an ADR explicitly bans it AND other ADRs might
 # unknowingly use it (i.e., it's a tempting but wrong approach for this project).
 
-forbidden_patterns: []
+forbidden_patterns:
+  - pattern: nondeterministic_engine
+    status: active
+    description: "Math.random/Date.now/performance.now/new Date внутри @gm/engine"
+    why: "Ломает replay и детерминизм"
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    added: 2026-11-16
+  - pattern: direct_state_mutation
+    status: active
+    description: "Прямая мутация игрового состояния из UI/Zustand; только Action+reducer"
+    why: "Нарушает единого владельца и детерминизм"
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    added: 2026-11-16
+  - pattern: event_bus
+    status: active
+    description: "Event-шина или прямые вызовы Core/Feature с мутацией; коммуникация через RunState+журнал"
+    why: "Второй владелец состояния, рассинхронизация"
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    added: 2026-11-16
+  - pattern: hardcoded_game_values
+    status: active
+    description: "Хардкод игровых чисел в коде; data-driven из реестра"
+    why: "Расхождение с каноном"
+    adr: docs/architecture/adr-0008-registry-config.md
+    added: 2026-11-16
+  - pattern: pass_action
+    status: active
+    description: "PASS/ПАС в коде/UI/тестах/отчётах"
+    why: "Удалён из игры (R1)"
+    adr: docs/architecture/adr-0002-deterministic-reducer.md
+    added: 2026-11-16
+  - pattern: formula_code_generation
+    status: active
+    description: "Генерация исполняемого кода из expression-строк formulas реестра"
+    why: "Вторая реализация арифметики; единственный расчёт computeDamage/scoreRoll"
+    adr: docs/architecture/adr-0008-registry-config.md
+    added: 2026-11-16
+  - pattern: replay_all_snapshots
+    status: active
+    description: "Материализация массива всех RunState при replay (O(N²) памяти)"
+    why: "Лимит вкладки 256 МБ; replay возвращает финал+дивергенцию"
+    adr: docs/architecture/adr-0010-replay-persistence.md
+    added: 2026-11-16
+  - pattern: regen_on_view
+    status: active
+    description: "Ленивая генерация/перегенерация контента забега при входе в узел, раскрытии Оракула, рендере, save/load или повторном просмотре; любой вызов generateRun/fillRunContent вне обработчика INIT_RUN в продуктивном графе"
+    why: "Порядок просмотра скрытых узлов начал бы влиять на содержимое (нарушение RULES §8.1 «генерируется заранее», AC run-floors/rewards GDD); второй канал генерации ломает детерминизм replay"
+    adr: docs/architecture/adr-0009-run-content-generation.md
+    added: 2026-12-09
 
 # Example:
 #

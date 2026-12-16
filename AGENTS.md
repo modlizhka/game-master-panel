@@ -5,14 +5,46 @@ Each agent owns a specific domain, enforcing separation of concerns and quality.
 
 ## Technology Stack
 
-- **Engine**: [CHOOSE: Godot 4 / Unity / Unreal Engine 5 / SFML 3 / Raylib / Bevy]
-- **Language**: [CHOOSE: GDScript / C# / C++ / Blueprint / C / C++17]
-- **Build System**: [SPECIFY after choosing engine]
-- **Asset Pipeline**: [SPECIFY after choosing engine]
-- **Agent Harness**: [CHOOSE: OpenCode / Pi / oh-my-pi / Claude Code / Codex]
+- **Platform**: Web DOM; игровой движок не привязан к Godot, Unity или другому игровому фреймворку.
+- **Language**: TypeScript.
+- **UI**: React 19 + Zustand.
+- **Build System**: Vite; npm workspaces расположены под `src/`.
+- **Testing**: Vitest для движка и UI; Playwright для сквозных браузерных проверок.
+- **Agent Harness**: oh-my-pi (OMP).
 
-> **Note**: Engine-specialist agents exist for Godot, Unity, Unreal, SFML 3,
-> Raylib, and Bevy. Use the set matching your engine.
+Проект ведётся как явное исключение из `/setup-engine` (решение Q11,
+`docs/architecture/adr-0005-setup-engine-exception.md`): engine-модули OCGS не
+устанавливаются, технические предпочтения заполняются вручную с пометкой, работа
+идёт через `gm-*` специалистов.
+
+### Канон и инварианты проекта
+
+- `design/RULES.md` — единственный источник истины по механике. Канон принадлежит
+  этому репозиторию и меняется только по решению автора; агенты не переписывают его
+  самостоятельно. Расхождение реализации с каноном — баг реализации, а не повод
+  самостоятельно переписать правило.
+- Канон полон: все пробелы Q1–Q12 закрыты принятыми решениями
+  `docs/proposals/DECISIONS.md` и внесены в канон; пометок `[ДЫРА]` нет.
+  `docs/OPEN_QUESTIONS.md` — реестр принятых решений (чтения R1–R9, закрытые
+  Q1–Q12, отклонённые предложения). Новое противоречие или пробел, обнаруженный
+  после закрытия Q1–Q12, эскалируется автору; запрещено заменять его выдуманными
+  правилами или молча выбирать трактовку.
+- GDD ссылаются на разделы `design/RULES.md` и `design/registry/entities.yaml`, а не
+  дублируют числовые значения механик.
+- Engine — чистый TypeScript без зависимостей. Внутри engine запрещены импорты React,
+  DOM, `localStorage`, сетевых API, сторонних библиотек и кода UI.
+- Вся случайность проходит через seeded RNG. `Math.random()`, `Date.now()` и другие
+  недетерминированные источники внутри engine запрещены.
+- Изменения состояния выполняются только чистыми переходами через замкнутый union
+  `Action`; прямая мутация состояния и обход reducer запрещены. Оверрайд ГМа —
+  действие `GM_OVERRIDE`, явно входящее в union `Action` (§1 канона, решение Q10):
+  окно после принятия броска и до его оценки, банк по выбранной разбивке, журнал
+  и replay фиксируют выбор.
+- Состав действий точки выбора — три действия по §3.4 канона и чтению R1
+  `docs/OPEN_QUESTIONS.md`: ЗАПИСАТЬ, ПЕРЕБРОСИТЬ НЕЗАЧЁТНЫЕ, ЗАКРЕПИТЬ. ПАС не
+  реализуется: `PASS` отсутствует в документации, UI, тестах и отчётах.
+- Специалисты проекта: `gm-rules-auditor`, `gm-engine-specialist`, `gm-ui-specialist` и
+  `gm-e2e-specialist`; им не делегируются API Godot или других игровых движков.
 
 ## Project Structure
 

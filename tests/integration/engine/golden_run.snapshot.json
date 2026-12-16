@@ -1,0 +1,1116 @@
+{
+  "description": "Golden-run эталон foundation-replay story-005 (docs/testing/golden-run.md), схема v2 после Feature-миграции run-floors-enemies story-002 (ADR-0009 Migration п.4: RUN_STATE_VERSION 1→2, content узлов стадии A, runComplete, мировой поток A2/A3 вместо placeholder pre-roll). Один фиксированный сид 42, один Рыцарь, виртуальные кубики, 1 бросок (лимит MAX_ROLLS=8). Foundation-набор: INIT_RUN + ROLL; переход altar→roll задаётся фикстурой (DEFERRED Core turn-machine). Полная пошаговая сериализация RunState допустима только здесь (короткий эталон). Snapshot НЕ автообновляется: при расхождении классифицировать (баг кода / устаревший эталон / вопрос канона) и исправить причину, а не подгонять snapshot.",
+  "canonVerification": {
+    "verifiedAt": "2026-12-14",
+    "method": "Классификация расхождения v1-эталона: УСТАРЕВШИЙ ЭТАЛОН (все 4 падавших ассерта — AC-2 snapshot match ×2, AC-3 mutation-target/no-residual ×2; различия только version 1→2, runComplete, content 30 узлов, world.state; journal/playerRolls/party/table/bank идентичны v1 — behavioral drift отсутствует). Доказательство: два независимых прогона движка (отдельные процессы) байт-идентичны; независимый пересчёт без импорта движка (PRNG по коду ADR-0006, пулы/таблицы из entities.yaml и RULES.md §8.1–§8.4/§9.4) воспроизводит все 30 узлов, world.state, грани и хеш-цепочку журнала; прежнее world.state воспроизводится протоколом v1 pre-roll (15×nextInt(5)). Каждая строка ниже сверена с точными строками канона/реестра.",
+    "rows": [
+      "version=2 — RUN_STATE_VERSION (core/state.ts:43; run-floors-enemies story-002 AC-6: bump 1→2, v1-записи отклоняются версионным гейтом ADR-0010). Прежний эталон version=1 — устаревшая ссылка после Feature-миграции (ADR-0009 Migration п.4, docs/architecture/adr-0009-run-content-generation.md:513-515).",
+      "seed=42 — фиксированный мастер-сид (docs/testing/golden-run.md); state.seed = INIT_RUN.seed >>> 0 (reducer.ts:1837; нормализация rng.ts normalizeSeed, ADR-0006).",
+      "rng.world.seed=2023877858 = derive(42, SPLIT_WORLD=0x9e3779b9) — splitmix32-финализатор (rng.ts:44,63-68, ADR-0006). Пересчитано независимо от движка.",
+      "rng.world.state=-951053201 — мировой поток после стадий A+B1: 54 розыгрыша стадии A (15 боёв × 3 nextInt(6) A2/A3 + 9 ивентов × nextInt(6)) + 3 розыгрыша B1 (алтарь node-1-0: artifact/consumable/die по порядку индексов, ADR-0009 §2/B1). Прежние значения: -567406019 (placeholder pre-roll каркаса, удалён), 2144183952 (A без B1) — сдвиг на 3 nextInt(6) ожидаемый. Опции [\"numerator\",\"beer\",\"cheat_die\"] пересчитаны оракулом run-route-generation.test.ts (oracleRun) независимо от движка; позиции в пулах: artifact[4] из 6, consumable[0] из 6, die[0] из 6 (entities.yaml items §10/§11/§12).",
+      "rng.playerRolls.seed=2980056641 = derive(42, SPLIT_PLAYER=0x85ebca6b) (rng.ts:45,63-68); после INIT_RUN state===seed — генерация не трогает поток бросков (reducer.ts:1838, ADR-0006).",
+      "rng.playerRolls.state=-747016182 — после ROLL: 5 nextInt(bound=6) потока игрока, по кости покрытия (грань = value+1, reducer.ts D6_FACES/D6_BOUND из tables.combo_scores.set). Пересчитано независимо.",
+      "phase: altar после INIT_RUN (RULES.md:214 «Игра начинается с Алтаря (§9.2)» [E24]; reducer.ts:153); accepted после ROLL (reducer.ts:154; TR-ux-011 «принят, не оценён»).",
+      "active='char-a', initiative=['char-a'] — один Рыцарь, позиционные CharacterId, активный = первый инициативы (E24, RULES.md:212-214; configureParty reducer.ts:252-270).",
+      "party[0]: class=knight, level=0 — базовое состояние §6/§7 (reducer.ts:262); hp=calculatedHp=100 (RULES.md:314 «Начальное здоровье любого персонажа — 100»; реестр constants.max_character_hp value: 100, entities.yaml:553-562); debuffs/inventory пусты (reducer.ts:265-266).",
+      "gold=0 — выдача 50 золота и выбор усиления Алтаря (RULES.md:540 §9.2) выполняются NODE_ACTION/rewards-004 по таблице generation.tables.altar_gold {altar: 50} (entities.yaml:944), НЕ INIT_RUN (reducer.ts:249-250).",
+      "upgrades: все 7 шкал = 0 — Сет/Каре/Роял/Малый стрит/Большой стрит/Единицы/Пятёрки (RULES.md:408,418-419 §7), уровень 0 = базовый ×1 (entities.yaml tables.upgrade_multipliers notes); blankUpgrades (state.ts) обнуляет ключи реестра.",
+      "floor=1, node='node-1-0' — первый узел 1 этажа Алтарь (RULES.md:436 §8.1, :540 §9.2); позиция забега = первый узел карты (reducer.ts:1843-1844).",
+      "map.floors: 5 этажей × 6 узлов = 30 (RULES.md:431 «Забег — 5 этажей», :436-437 матрица дословно; номера этажей — ключи tables.enemy_slots 1..5, entities.yaml:680-684). Этаж 1: altar→battle→event→battle→campfire→boss; этажи 2–5: event→battle→event→battle→campfire→boss (run.ts FLOOR_FIRST/FLOOR_COMMON). Узлы id=node-{floor}-{index}, revealed=false — видимость до Оракула, content лежит с INIT_RUN (RULES.md:440-441; generate.ts base).",
+      "map content (v2, ADR-0009 §1): battle/boss={enemy:{monster,variant,location,maxHp,diceCount}, chest:null}; event={event:{event,offer:null}}; altar={altar:{options:[ItemId|ItemId|ItemId]}}; campfire={campfire:true} (run.ts:85-101 pendingNode). Награда боёв (chest/offer) — null до B2–B4; алтарь наполнен стадией B1 fillRunContent внутри INIT_RUN (reducer.ts:1828-1831, rewards-001 срез 2026-12-14).",
+      "map node-1-1 (battle, слот fight1): monster=homunculus «Гомункул» — розыгрыш A2 idx=0 (пул entities.yaml:822, RULES.md:458); variant=ghost_variant «Призрачный» — idx=4 (entities.yaml:844, RULES.md:473); location=glade «Полянка» — idx=4 (entities.yaml:868, RULES.md:496); maxHp=100: hp0=100 (tables.enemy_slots[1][fight1], entities.yaml:680, RULES.md:447), разновидность Призрачный вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=100 без изменения; diceCount=1 (enemy_slots[1][fight1].dice, entities.yaml:680, RULES.md:447); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-1-3 (battle, слот fight2): monster=goblin «Гоблин» — розыгрыш A2 idx=5 (пул entities.yaml:827, RULES.md:463); variant=spiky_variant «Шипастый» — idx=2 (entities.yaml:842, RULES.md:471); location=volcano «Вулкан» — idx=0 (entities.yaml:864, RULES.md:492); maxHp=150: hp0=150 (tables.enemy_slots[1][fight2], entities.yaml:680, RULES.md:447), разновидность Шипастый вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=150 без изменения; diceCount=1 (enemy_slots[1][fight2].dice, entities.yaml:680, RULES.md:447); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-1-5 (boss, слот boss): monster=homunculus «Гомункул» — розыгрыш A2 idx=0 (пул entities.yaml:822, RULES.md:458); variant=armored_variant «Бронированный» — idx=3 (entities.yaml:843, RULES.md:472); location=volcano «Вулкан» — idx=0 (entities.yaml:864, RULES.md:492); maxHp=400: hp0=200 (tables.enemy_slots[1][boss], entities.yaml:680, RULES.md:447), модификатор Бронированный ×2 (entities.yaml:910, RULES.md:472): 200×2=400; diceCount=2 (enemy_slots[1][boss].dice, entities.yaml:680, RULES.md:447); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-2-1 (battle, слот fight1): monster=draugr «Драугр» — розыгрыш A2 idx=1 (пул entities.yaml:823, RULES.md:459); variant=armored_variant «Бронированный» — idx=3 (entities.yaml:843, RULES.md:472); location=swamp «Болото» — idx=2 (entities.yaml:866, RULES.md:494); maxHp=400: hp0=200 (tables.enemy_slots[2][fight1], entities.yaml:681, RULES.md:448), модификатор Бронированный ×2 (entities.yaml:910, RULES.md:472): 200×2=400; diceCount=2 (enemy_slots[2][fight1].dice, entities.yaml:681, RULES.md:448); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-2-3 (battle, слот fight2): monster=giant_rat «Гиганская крыса» — розыгрыш A2 idx=2 (пул entities.yaml:824, RULES.md:460); variant=bruised_variant «Избитый» — idx=5 (entities.yaml:845, RULES.md:474); location=glade «Полянка» — idx=4 (entities.yaml:868, RULES.md:496); maxHp=150: hp0=300 (tables.enemy_slots[2][fight2], entities.yaml:681, RULES.md:448), модификатор Избитый ÷ этаж (entities.yaml:911, RULES.md:474): 300÷2=150; diceCount=2 (enemy_slots[2][fight2].dice, entities.yaml:681, RULES.md:448); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-2-5 (boss, слот boss): monster=cobra «Кобра» — розыгрыш A2 idx=3 (пул entities.yaml:825, RULES.md:461); variant=frozen_variant «Замороженный» — idx=1 (entities.yaml:841, RULES.md:470); location=desert «Пустыня» — idx=5 (entities.yaml:869, RULES.md:497); maxHp=400: hp0=400 (tables.enemy_slots[2][boss], entities.yaml:681, RULES.md:448), разновидность Замороженный вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=400 без изменения; diceCount=3 (enemy_slots[2][boss].dice, entities.yaml:681, RULES.md:448); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-3-1 (battle, слот fight1): monster=draugr «Драугр» — розыгрыш A2 idx=1 (пул entities.yaml:823, RULES.md:459); variant=burning_variant «Пылающий» — idx=0 (entities.yaml:840, RULES.md:469); location=glade «Полянка» — idx=4 (entities.yaml:868, RULES.md:496); maxHp=300: hp0=300 (tables.enemy_slots[3][fight1], entities.yaml:682, RULES.md:449), разновидность Пылающий вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=300 без изменения; diceCount=3 (enemy_slots[3][fight1].dice, entities.yaml:682, RULES.md:449); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-3-3 (battle, слот fight2): monster=draugr «Драугр» — розыгрыш A2 idx=1 (пул entities.yaml:823, RULES.md:459); variant=burning_variant «Пылающий» — idx=0 (entities.yaml:840, RULES.md:469); location=glade «Полянка» — idx=4 (entities.yaml:868, RULES.md:496); maxHp=450: hp0=450 (tables.enemy_slots[3][fight2], entities.yaml:682, RULES.md:449), разновидность Пылающий вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=450 без изменения; diceCount=3 (enemy_slots[3][fight2].dice, entities.yaml:682, RULES.md:449); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-3-5 (boss, слот boss): monster=draugr «Драугр» — розыгрыш A2 idx=1 (пул entities.yaml:823, RULES.md:459); variant=spiky_variant «Шипастый» — idx=2 (entities.yaml:842, RULES.md:471); location=iceberg «Айсберг» — idx=1 (entities.yaml:865, RULES.md:493); maxHp=600: hp0=600 (tables.enemy_slots[3][boss], entities.yaml:682, RULES.md:449), разновидность Шипастый вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=600 без изменения; diceCount=4 (enemy_slots[3][boss].dice, entities.yaml:682, RULES.md:449); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-4-1 (battle, слот fight1): monster=cobra «Кобра» — розыгрыш A2 idx=3 (пул entities.yaml:825, RULES.md:461); variant=frozen_variant «Замороженный» — idx=1 (entities.yaml:841, RULES.md:470); location=desert «Пустыня» — idx=5 (entities.yaml:869, RULES.md:497); maxHp=400: hp0=400 (tables.enemy_slots[4][fight1], entities.yaml:683, RULES.md:450), разновидность Замороженный вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=400 без изменения; diceCount=4 (enemy_slots[4][fight1].dice, entities.yaml:683, RULES.md:450); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-4-3 (battle, слот fight2): monster=cobra «Кобра» — розыгрыш A2 idx=3 (пул entities.yaml:825, RULES.md:461); variant=spiky_variant «Шипастый» — idx=2 (entities.yaml:842, RULES.md:471); location=swamp «Болото» — idx=2 (entities.yaml:866, RULES.md:494); maxHp=600: hp0=600 (tables.enemy_slots[4][fight2], entities.yaml:683, RULES.md:450), разновидность Шипастый вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=600 без изменения; diceCount=4 (enemy_slots[4][fight2].dice, entities.yaml:683, RULES.md:450); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-4-5 (boss, слот boss): monster=draugr «Драугр» — розыгрыш A2 idx=1 (пул entities.yaml:823, RULES.md:459); variant=bruised_variant «Избитый» — idx=5 (entities.yaml:845, RULES.md:474); location=volcano «Вулкан» — idx=0 (entities.yaml:864, RULES.md:492); maxHp=200: hp0=800 (tables.enemy_slots[4][boss], entities.yaml:683, RULES.md:450), модификатор Избитый ÷ этаж (entities.yaml:911, RULES.md:474): 800÷4=200; diceCount=5 (enemy_slots[4][boss].dice, entities.yaml:683, RULES.md:450); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-5-1 (battle, слот fight1): monster=goblin «Гоблин» — розыгрыш A2 idx=5 (пул entities.yaml:827, RULES.md:463); variant=bruised_variant «Избитый» — idx=5 (entities.yaml:845, RULES.md:474); location=cursed_house «Проклятый старый дом» — idx=3 (entities.yaml:867, RULES.md:495); maxHp=100: hp0=500 (tables.enemy_slots[5][fight1], entities.yaml:684, RULES.md:451), модификатор Избитый ÷ этаж (entities.yaml:911, RULES.md:474): 500÷5=100; diceCount=5 (enemy_slots[5][fight1].dice, entities.yaml:684, RULES.md:451); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-5-3 (battle, слот fight2): monster=goblin «Гоблин» — розыгрыш A2 idx=5 (пул entities.yaml:827, RULES.md:463); variant=burning_variant «Пылающий» — idx=0 (entities.yaml:840, RULES.md:469); location=iceberg «Айсберг» — idx=1 (entities.yaml:865, RULES.md:493); maxHp=750: hp0=750 (tables.enemy_slots[5][fight2], entities.yaml:684, RULES.md:451), разновидность Пылающий вне tables.enemy_variant_modifiers (entities.yaml:905-911 содержит только armored/bruised) → maxHp=hp0=750 без изменения; diceCount=5 (enemy_slots[5][fight2].dice, entities.yaml:684, RULES.md:451); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map node-5-5 (boss, слот boss): monster=giant_rat «Гиганская крыса» — розыгрыш A2 idx=2 (пул entities.yaml:824, RULES.md:460); variant=bruised_variant «Избитый» — idx=5 (entities.yaml:845, RULES.md:474); location=cursed_house «Проклятый старый дом» — idx=3 (entities.yaml:867, RULES.md:495); maxHp=200: hp0=1000 (tables.enemy_slots[5][boss], entities.yaml:684, RULES.md:451), модификатор Избитый ÷ этаж (entities.yaml:911, RULES.md:474): 1000÷5=200; diceCount=6 (enemy_slots[5][boss].dice, entities.yaml:684, RULES.md:451); chest=null — стадия B rewards-001 (run.ts:91/93).",
+      "map event-узлы (A3, 1 nextInt(bound=6) на узел, generate.ts:116; пул GENERATED_EVENT_KINDS state.ts:327-334 = порядок §9.4 RULES.md:563): node-1-2=vagrant «Бродяга» (idx=3, RULES.md:579); node-2-0=treasury «Сокровищница» (idx=1, RULES.md:575); node-2-2=treasury «Сокровищница» (idx=1, RULES.md:575); node-3-0=shop «Магазин» (idx=0, RULES.md:565); node-3-2=market «Чёрный рынок» (idx=4, RULES.md:587); node-4-0=treasury «Сокровищница» (idx=1, RULES.md:575); node-4-2=treasury «Сокровищница» (idx=1, RULES.md:575); node-5-0=oracle «Оракул» (idx=2, RULES.md:577); node-5-2=shop «Магазин» (idx=0, RULES.md:565). offer=null — стадия B (run.ts:98). Повторы видов допустимы (ADR-0009 §2).",
+      "map altar node-1-0: options=[\"numerator\",\"beer\",\"cheat_die\"] — три варианта §9.2 (RULES.md:540-544: [0]артефакт/[1]расходник/[2]кость), разыграны стадией B1 (ADR-0009 §2/B1: один nextInt на непустую категорию в порядке обхода, после A1–A4 в том же мировом потоке); пулы: artifacts 6 (armor…pencil), consumables 6 (beer…ketamine), dice 6 (cheat_die…stone_die) — порядок Object.entries registry.items (entities.yaml §10–§12). Сверка: run-route oracleRun (независимое воспроизведение) + positions из строки world.state.",
+      "table после ROLL: hand-0..hand-4 — пустой стол → вся рука dice_count=5 (RULES.md:108 §3.1 п.3 «полная рука — 5»; entities.yaml:521-528 constants.dice_count value: 5; rollPolicy policy.ts HAND_SLOT_PREFIX); грани [1,4,2,5,2] — seeded draw потока игрока (ADR-0006), пересчитаны независимо; type=normal, owner=char-a, enchant/enchantOwner=null, iceCounter=0, flooded=false, temporary=false — обычные д6 (state.ts DieInstance).",
+      "bank: current=0, locked=0, lockedBreakdown=null, breakdown=[] — начисление банка оценкой §3.2 (RULES.md:115-116) DEFERRED Core dice-scoring; в Foundation-каркасе банк не начисляется (reducer.ts ROLL только applyVirtualRoll+журнал).",
+      "battle=null, seenArtifacts=[], coffeeQueue=[], floorFlags.beerUsed=false — бой/артефакты/Кофе/Пиво не сконфигурированы (Core/Feature; blank-state createInitialState state.ts).",
+      "runComplete=false — терминальный флаг успеха только после босса 5 этажа (RULES.md:431 «После босса 5 этажа забег считается пройденным»; state.ts:445-455; INIT_RUN ставит false, reducer.ts:1846; установка — endTurnChain reducer.ts:1594). Новое поле v2 (run-floors-enemies story-002).",
+      "journal шаг 0: INIT_RUN 'Забег инициализирован' (reducer.ts:164), params{seed:2023877858 (world.seed), players:1} (reducer.ts:1832), hash=2cbc8a94 — FNV-1a хеш-цепочка от INITIAL_HASH 811c9dc5 (journal.ts:23,124-131,138-139; ADR-0010). Пересчитано независимо; идентично v1-эталону.",
+      "journal шаг 1: + ROLL 'Бросок костей (виртуальный)' (reducer.ts:165), hash=9c02dd0e, length=2. Русские строки формирует engine (ADR-0001). Пересчитано независимо; идентично v1-эталону.",
+      "AC-3 мутационная фикстура: расширенный журнал = golden-run + GOLDEN_SETUP (params.dice_count=5, appendEvent) — событие с индексом 2; мутация dice_count → firstDivergence=2 (journal.ts:186), хеш-цепочка расходится; события 0/1 не несут потреблённых параметров генерации. Граница чувствительности: obsidian_split_multiplier не потребляется Foundation-фикстурой (раскол — Core/Feature)."
+    ]
+  },
+  "seed": 42,
+  "maxRolls": 8,
+  "actions": [
+    {
+      "type": "INIT_RUN",
+      "players": 1,
+      "classes": [
+        "knight"
+      ],
+      "seed": 42,
+      "initiative": [
+        "char-a"
+      ]
+    },
+    {
+      "type": "ROLL"
+    }
+  ],
+  "states": [
+    {
+      "version": 2,
+      "seed": 42,
+      "rng": {
+        "world": {
+          "seed": 2023877858,
+          "state": -951053201
+        },
+        "playerRolls": {
+          "seed": 2980056641,
+          "state": 2980056641
+        }
+      },
+      "phase": "altar",
+      "active": "char-a",
+      "initiative": [
+        "char-a"
+      ],
+      "coffeeQueue": [],
+      "table": [],
+      "bank": {
+        "current": 0,
+        "locked": 0,
+        "lockedBreakdown": null,
+        "breakdown": []
+      },
+      "party": [
+        {
+          "id": "char-a",
+          "class": "knight",
+          "level": 0,
+          "hp": 100,
+          "calculatedHp": 100,
+          "debuffs": [],
+          "inventory": []
+        }
+      ],
+      "gold": 0,
+      "upgrades": {
+        "big_straight": 0,
+        "fives": 0,
+        "ones": 0,
+        "quad": 0,
+        "royal": 0,
+        "set": 0,
+        "small_straight": 0
+      },
+      "floor": 1,
+      "node": "node-1-0",
+      "map": {
+        "floors": [
+          [
+            {
+              "id": "node-1-0",
+              "floor": 1,
+              "revealed": false,
+              "kind": "altar",
+              "content": {
+                "altar": {
+                  "options": [
+                    "numerator",
+                    "beer",
+                    "cheat_die"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "node-1-1",
+              "floor": 1,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "homunculus",
+                  "variant": "ghost_variant",
+                  "location": "glade",
+                  "maxHp": 100,
+                  "diceCount": 1
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-1-2",
+              "floor": 1,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "vagrant",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-1-3",
+              "floor": 1,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "goblin",
+                  "variant": "spiky_variant",
+                  "location": "volcano",
+                  "maxHp": 150,
+                  "diceCount": 1
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-1-4",
+              "floor": 1,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-1-5",
+              "floor": 1,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "homunculus",
+                  "variant": "armored_variant",
+                  "location": "volcano",
+                  "maxHp": 400,
+                  "diceCount": 2
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-2-0",
+              "floor": 2,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-2-1",
+              "floor": 2,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "armored_variant",
+                  "location": "swamp",
+                  "maxHp": 400,
+                  "diceCount": 2
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-2-2",
+              "floor": 2,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-2-3",
+              "floor": 2,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "giant_rat",
+                  "variant": "bruised_variant",
+                  "location": "glade",
+                  "maxHp": 150,
+                  "diceCount": 2
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-2-4",
+              "floor": 2,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-2-5",
+              "floor": 2,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "cobra",
+                  "variant": "frozen_variant",
+                  "location": "desert",
+                  "maxHp": 400,
+                  "diceCount": 3
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-3-0",
+              "floor": 3,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "shop",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-3-1",
+              "floor": 3,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "burning_variant",
+                  "location": "glade",
+                  "maxHp": 300,
+                  "diceCount": 3
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-3-2",
+              "floor": 3,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "market",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-3-3",
+              "floor": 3,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "burning_variant",
+                  "location": "glade",
+                  "maxHp": 450,
+                  "diceCount": 3
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-3-4",
+              "floor": 3,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-3-5",
+              "floor": 3,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "spiky_variant",
+                  "location": "iceberg",
+                  "maxHp": 600,
+                  "diceCount": 4
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-4-0",
+              "floor": 4,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-4-1",
+              "floor": 4,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "cobra",
+                  "variant": "frozen_variant",
+                  "location": "desert",
+                  "maxHp": 400,
+                  "diceCount": 4
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-4-2",
+              "floor": 4,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-4-3",
+              "floor": 4,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "cobra",
+                  "variant": "spiky_variant",
+                  "location": "swamp",
+                  "maxHp": 600,
+                  "diceCount": 4
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-4-4",
+              "floor": 4,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-4-5",
+              "floor": 4,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "bruised_variant",
+                  "location": "volcano",
+                  "maxHp": 200,
+                  "diceCount": 5
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-5-0",
+              "floor": 5,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "oracle",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-5-1",
+              "floor": 5,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "goblin",
+                  "variant": "bruised_variant",
+                  "location": "cursed_house",
+                  "maxHp": 100,
+                  "diceCount": 5
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-5-2",
+              "floor": 5,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "shop",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-5-3",
+              "floor": 5,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "goblin",
+                  "variant": "burning_variant",
+                  "location": "iceberg",
+                  "maxHp": 750,
+                  "diceCount": 5
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-5-4",
+              "floor": 5,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-5-5",
+              "floor": 5,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "giant_rat",
+                  "variant": "bruised_variant",
+                  "location": "cursed_house",
+                  "maxHp": 200,
+                  "diceCount": 6
+                },
+                "chest": null
+              }
+            }
+          ]
+        ]
+      },
+      "runComplete": false,
+      "seenArtifacts": [],
+      "battle": null,
+      "floorFlags": {
+        "beerUsed": false
+      },
+      "journal": {
+        "segments": [],
+        "tail": [
+          {
+            "type": "INIT_RUN",
+            "text": "Забег инициализирован",
+            "params": {
+              "seed": 2023877858,
+              "players": 1
+            },
+            "hash": "2cbc8a94"
+          }
+        ],
+        "length": 1,
+        "hash": "2cbc8a94"
+      }
+    },
+    {
+      "version": 2,
+      "seed": 42,
+      "rng": {
+        "world": {
+          "seed": 2023877858,
+          "state": -951053201
+        },
+        "playerRolls": {
+          "seed": 2980056641,
+          "state": -747016182
+        }
+      },
+      "phase": "accepted",
+      "active": "char-a",
+      "initiative": [
+        "char-a"
+      ],
+      "coffeeQueue": [],
+      "table": [
+        {
+          "id": "hand-0",
+          "face": 1,
+          "type": "normal",
+          "owner": "char-a",
+          "enchant": null,
+          "enchantOwner": null,
+          "iceCounter": 0,
+          "flooded": false,
+          "temporary": false
+        },
+        {
+          "id": "hand-1",
+          "face": 4,
+          "type": "normal",
+          "owner": "char-a",
+          "enchant": null,
+          "enchantOwner": null,
+          "iceCounter": 0,
+          "flooded": false,
+          "temporary": false
+        },
+        {
+          "id": "hand-2",
+          "face": 2,
+          "type": "normal",
+          "owner": "char-a",
+          "enchant": null,
+          "enchantOwner": null,
+          "iceCounter": 0,
+          "flooded": false,
+          "temporary": false
+        },
+        {
+          "id": "hand-3",
+          "face": 5,
+          "type": "normal",
+          "owner": "char-a",
+          "enchant": null,
+          "enchantOwner": null,
+          "iceCounter": 0,
+          "flooded": false,
+          "temporary": false
+        },
+        {
+          "id": "hand-4",
+          "face": 2,
+          "type": "normal",
+          "owner": "char-a",
+          "enchant": null,
+          "enchantOwner": null,
+          "iceCounter": 0,
+          "flooded": false,
+          "temporary": false
+        }
+      ],
+      "bank": {
+        "current": 0,
+        "locked": 0,
+        "lockedBreakdown": null,
+        "breakdown": []
+      },
+      "party": [
+        {
+          "id": "char-a",
+          "class": "knight",
+          "level": 0,
+          "hp": 100,
+          "calculatedHp": 100,
+          "debuffs": [],
+          "inventory": []
+        }
+      ],
+      "gold": 0,
+      "upgrades": {
+        "big_straight": 0,
+        "fives": 0,
+        "ones": 0,
+        "quad": 0,
+        "royal": 0,
+        "set": 0,
+        "small_straight": 0
+      },
+      "floor": 1,
+      "node": "node-1-0",
+      "map": {
+        "floors": [
+          [
+            {
+              "id": "node-1-0",
+              "floor": 1,
+              "revealed": false,
+              "kind": "altar",
+              "content": {
+                "altar": {
+                  "options": [
+                    "numerator",
+                    "beer",
+                    "cheat_die"
+                  ]
+                }
+              }
+            },
+            {
+              "id": "node-1-1",
+              "floor": 1,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "homunculus",
+                  "variant": "ghost_variant",
+                  "location": "glade",
+                  "maxHp": 100,
+                  "diceCount": 1
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-1-2",
+              "floor": 1,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "vagrant",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-1-3",
+              "floor": 1,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "goblin",
+                  "variant": "spiky_variant",
+                  "location": "volcano",
+                  "maxHp": 150,
+                  "diceCount": 1
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-1-4",
+              "floor": 1,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-1-5",
+              "floor": 1,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "homunculus",
+                  "variant": "armored_variant",
+                  "location": "volcano",
+                  "maxHp": 400,
+                  "diceCount": 2
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-2-0",
+              "floor": 2,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-2-1",
+              "floor": 2,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "armored_variant",
+                  "location": "swamp",
+                  "maxHp": 400,
+                  "diceCount": 2
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-2-2",
+              "floor": 2,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-2-3",
+              "floor": 2,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "giant_rat",
+                  "variant": "bruised_variant",
+                  "location": "glade",
+                  "maxHp": 150,
+                  "diceCount": 2
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-2-4",
+              "floor": 2,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-2-5",
+              "floor": 2,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "cobra",
+                  "variant": "frozen_variant",
+                  "location": "desert",
+                  "maxHp": 400,
+                  "diceCount": 3
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-3-0",
+              "floor": 3,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "shop",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-3-1",
+              "floor": 3,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "burning_variant",
+                  "location": "glade",
+                  "maxHp": 300,
+                  "diceCount": 3
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-3-2",
+              "floor": 3,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "market",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-3-3",
+              "floor": 3,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "burning_variant",
+                  "location": "glade",
+                  "maxHp": 450,
+                  "diceCount": 3
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-3-4",
+              "floor": 3,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-3-5",
+              "floor": 3,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "spiky_variant",
+                  "location": "iceberg",
+                  "maxHp": 600,
+                  "diceCount": 4
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-4-0",
+              "floor": 4,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-4-1",
+              "floor": 4,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "cobra",
+                  "variant": "frozen_variant",
+                  "location": "desert",
+                  "maxHp": 400,
+                  "diceCount": 4
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-4-2",
+              "floor": 4,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "treasury",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-4-3",
+              "floor": 4,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "cobra",
+                  "variant": "spiky_variant",
+                  "location": "swamp",
+                  "maxHp": 600,
+                  "diceCount": 4
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-4-4",
+              "floor": 4,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-4-5",
+              "floor": 4,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "draugr",
+                  "variant": "bruised_variant",
+                  "location": "volcano",
+                  "maxHp": 200,
+                  "diceCount": 5
+                },
+                "chest": null
+              }
+            }
+          ],
+          [
+            {
+              "id": "node-5-0",
+              "floor": 5,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "oracle",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-5-1",
+              "floor": 5,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "goblin",
+                  "variant": "bruised_variant",
+                  "location": "cursed_house",
+                  "maxHp": 100,
+                  "diceCount": 5
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-5-2",
+              "floor": 5,
+              "revealed": false,
+              "kind": "event",
+              "content": {
+                "event": {
+                  "event": "shop",
+                  "offer": null
+                }
+              }
+            },
+            {
+              "id": "node-5-3",
+              "floor": 5,
+              "revealed": false,
+              "kind": "battle",
+              "content": {
+                "enemy": {
+                  "monster": "goblin",
+                  "variant": "burning_variant",
+                  "location": "iceberg",
+                  "maxHp": 750,
+                  "diceCount": 5
+                },
+                "chest": null
+              }
+            },
+            {
+              "id": "node-5-4",
+              "floor": 5,
+              "revealed": false,
+              "kind": "campfire",
+              "content": {
+                "campfire": true
+              }
+            },
+            {
+              "id": "node-5-5",
+              "floor": 5,
+              "revealed": false,
+              "kind": "boss",
+              "content": {
+                "enemy": {
+                  "monster": "giant_rat",
+                  "variant": "bruised_variant",
+                  "location": "cursed_house",
+                  "maxHp": 200,
+                  "diceCount": 6
+                },
+                "chest": null
+              }
+            }
+          ]
+        ]
+      },
+      "runComplete": false,
+      "seenArtifacts": [],
+      "battle": null,
+      "floorFlags": {
+        "beerUsed": false
+      },
+      "journal": {
+        "segments": [],
+        "tail": [
+          {
+            "type": "INIT_RUN",
+            "text": "Забег инициализирован",
+            "params": {
+              "seed": 2023877858,
+              "players": 1
+            },
+            "hash": "2cbc8a94"
+          },
+          {
+            "type": "ROLL",
+            "text": "Бросок костей (виртуальный)",
+            "hash": "9c02dd0e"
+          }
+        ],
+        "length": 2,
+        "hash": "9c02dd0e"
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@gm/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Чистый TypeScript-движок панели ГМа (ADR-0001): состояние, правила, seeded RNG, журнал. Без runtime-зависимостей.",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "vitest run --project engine",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

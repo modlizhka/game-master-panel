@@ -1,0 +1,194 @@
+{
+  "core": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:15:22.096Z",
+    "files": [
+      {
+        "source": "agents/creative-director.md",
+        "target": ".omp/agents/creative-director.md"
+      },
+      {
+        "source": "agents/producer.md",
+        "target": ".omp/agents/producer.md"
+      },
+      {
+        "source": "agents/technical-director.md",
+        "target": ".omp/agents/technical-director.md"
+      },
+      {
+        "source": "docs/context-management.md",
+        "target": ".agents/docs/context-management.md"
+      },
+      {
+        "source": "docs/coordination-rules.md",
+        "target": ".agents/docs/coordination-rules.md"
+      },
+      {
+        "source": "docs/director-gates.md",
+        "target": ".agents/docs/director-gates.md"
+      },
+      {
+        "source": "docs/workflow-catalog.yaml",
+        "target": ".agents/docs/workflow-catalog.yaml"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "design": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.854Z",
+    "files": [
+      {
+        "source": "agents/economy-designer.md",
+        "target": ".omp/agents/economy-designer.md"
+      },
+      {
+        "source": "agents/game-designer.md",
+        "target": ".omp/agents/game-designer.md"
+      },
+      {
+        "source": "agents/systems-designer.md",
+        "target": ".omp/agents/systems-designer.md"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "architecture": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.856Z",
+    "files": [
+      {
+        "source": "agents/lead-programmer.md",
+        "target": ".omp/agents/lead-programmer.md"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "stories": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.861Z",
+    "files": [],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "programming": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.863Z",
+    "files": [
+      {
+        "source": "agents/ai-programmer.md",
+        "target": ".omp/agents/ai-programmer.md"
+      },
+      {
+        "source": "agents/engine-programmer.md",
+        "target": ".omp/agents/engine-programmer.md"
+      },
+      {
+        "source": "agents/gameplay-programmer.md",
+        "target": ".omp/agents/gameplay-programmer.md"
+      },
+      {
+        "source": "agents/network-programmer.md",
+        "target": ".omp/agents/network-programmer.md"
+      },
+      {
+        "source": "agents/tools-programmer.md",
+        "target": ".omp/agents/tools-programmer.md"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "ui": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.864Z",
+    "files": [
+      {
+        "source": "agents/accessibility-specialist.md",
+        "target": ".omp/agents/accessibility-specialist.md"
+      },
+      {
+        "source": "agents/ui-programmer.md",
+        "target": ".omp/agents/ui-programmer.md"
+      },
+      {
+        "source": "agents/ux-designer.md",
+        "target": ".omp/agents/ux-designer.md"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "qa": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.868Z",
+    "files": [
+      {
+        "source": "agents/performance-analyst.md",
+        "target": ".omp/agents/performance-analyst.md"
+      },
+      {
+        "source": "agents/qa-lead.md",
+        "target": ".omp/agents/qa-lead.md"
+      },
+      {
+        "source": "agents/qa-tester.md",
+        "target": ".omp/agents/qa-tester.md"
+      },
+      {
+        "source": "agents/security-engineer.md",
+        "target": ".omp/agents/security-engineer.md"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "release": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.870Z",
+    "files": [
+      {
+        "source": "agents/analytics-engineer.md",
+        "target": ".omp/agents/analytics-engineer.md"
+      },
+      {
+        "source": "agents/devops-engineer.md",
+        "target": ".omp/agents/devops-engineer.md"
+      },
+      {
+        "source": "agents/release-manager.md",
+        "target": ".omp/agents/release-manager.md"
+      }
+    ],
+    "mcpByHarness": {
+      "omp": []
+    }
+  },
+  "data": {
+    "version": "0.6.0",
+    "status": "installed",
+    "timestamp": "2026-11-15T19:17:07.870Z",
+    "files": [],
+    "mcpByHarness": {
+      "omp": []
+    }
+  }
+}

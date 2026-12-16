@@ -1,0 +1,35 @@
+name: Game Tests
+
+on:
+  push:
+    branches: [master, development]
+  pull_request:
+    branches: [master, development]
+  workflow_dispatch:
+
+jobs:
+  game-tests:
+    name: Vitest + Typecheck (Node 22.12+)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.12'
+      - run: npm install
+      # ADR-0008: явная цепочка генерации Registry перед typecheck/test.
+      # pre-скрипты корня (pretypecheck/pretest:*) перегенерируют артефакт
+      # и в CI; этот шаг — видимая гарантия порядка и loud-падение генератора.
+      - name: Generate Registry (gen-registry.mjs)
+        run: npm run gen:registry
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Game tests (Vitest)
+        run: npm run test:game
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-test-results
+          path: reports/
+          if-no-files-found: ignore
